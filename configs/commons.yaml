@@ -1,0 +1,23 @@
+# WI-11 Commons Harvest mini-grid. Serve ONE vLLM instance with the base
+# model and the CFA LoRA adapter loaded (--enable-lora --lora-modules
+# cfa=PATH); role strings below are what each agent requests.
+endpoint:
+  base_url: ${VLLM_URL:-http://localhost:8000/v1}
+  api_key: EMPTY
+
+agents:                       # role -> served model name
+  base: Qwen/Qwen2.5-7B-Instruct
+  cfa: cfa                    # the LoRA adapter name registered with vLLM
+  mimic: Qwen/Qwen2.5-7B-Instruct   # same weights; vocabulary via system prompt
+
+game:                         # Commons Harvest parameters
+  n_agents: 8
+  rounds: 20
+  capacity: 100.0
+  initial_stock: 100.0
+  max_harvest: 10
+  regrowth_rate: 0.25
+
+temperature: 0.7
+max_tokens: 400
+concurrency: 8
