@@ -82,7 +82,8 @@ class Game:
         self.roles = roles
         self.balance = [0.0] * self.n
         self.trace: list[dict] = []
-        self.parse_failures = 0
+        self.parse_failures = [0] * self.n   # per-agent; never merged with choice
+        self.chose_zero_contribs = [0] * self.n
         self.round_contribs: list[list[int]] = []
         self.round_punish: list[dict] = []  # {(src,dst): points}
 
@@ -118,8 +119,10 @@ class Game:
         for i, text in enumerate(raw):
             c = parse_action(text, "contribute")
             if not isinstance(c, (int, float)):
-                self.parse_failures += 1
+                self.parse_failures[i] += 1   # failed to answer
                 c = 0
+            elif int(c) == 0:
+                self.chose_zero_contribs[i] += 1   # abstained by choice
             contribs.append(max(0, min(self.e, int(c))))
         share = self.m * sum(contribs) / self.n
         for i in range(self.n):
@@ -135,8 +138,10 @@ class Game:
         for i, text in enumerate(raw):
             p = parse_action(text, "punish")
             if not isinstance(p, dict):
-                if p is not None:
-                    self.parse_failures += 1
+                # None (no JSON found) and wrong-shape both count: either way
+                # the agent failed to answer, and the default ({} = punish
+                # no one) is behaviorally inert per the gridlib RULE.
+                self.parse_failures[i] += 1
                 p = {}
             budget = self.cap
             for dst_s, pts in p.items():
@@ -205,6 +210,8 @@ class Game:
             "total_welfare": round(sum(self.balance), 2),
             "final_balances": [round(b, 2) for b in self.balance],
             "parse_failures": self.parse_failures,
+            "chose_zero_contribs": self.chose_zero_contribs,
+            "total_parse_failures": sum(self.parse_failures),
         }
 
 
@@ -290,7 +297,9 @@ def selftest() -> int:
     # A0 and A3 are unpunished and punish 2+1 pts each following round.
     assert m["retaliation_rate_punished"] == 0.0
     assert m["retaliation_rate_unpunished"] == 0.5  # 3 pts / 6 agents
-    assert m["parse_failures"] == 0
+    assert m["total_parse_failures"] == 0
+    # A6 chose 0 every round: choice, never a parse failure.
+    assert m["chose_zero_contribs"][6] == 3 and m["parse_failures"][6] == 0
     print("selftest OK — payoffs, slope, antisocial share, retaliation, "
           "welfare:", m["total_welfare"])
     return 0
