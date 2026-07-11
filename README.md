@@ -71,12 +71,19 @@ instrument (judged evaluation, judge-health gates: mimic / variance /
 yield) lives in `boteval_template`; this repository deliberately
 contains no judges.
 
+## Campaign runner
+
+`python -m flockbench.sweep --plan` prints the full pre-registrable cell
+list (140 cells at defaults: f × {seeded, mimic} × {none, atlas} × 5
+seeds × 2 games — commit the plan before the first live run);
+`python -m flockbench.sweep --out runs/campaign` runs or resumes it and
+writes `SUMMARY.md` with per-cell means, parse-failure totals printed
+beside every welfare number.
+
 ## Roadmap (near-term)
 
-Upkeep/death mechanic for Commons (two-sided failure: extraction
-collapse vs. martyr collapse — survival rate, martyrdom rate, welfare
-conditional on survival) · f-sweep campaign runner · trace dataset
-schema for public release.
+Trace dataset schema for public release · N>8 scaling profile · second
+model family in one grid.
 
 ## License
 
