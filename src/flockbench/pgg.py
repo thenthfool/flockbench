@@ -65,7 +65,8 @@ PUNISH_USER = (
 
 
 class Game:
-    def __init__(self, cfg: dict, n_cfa: int, n_mimic: int, seed: int):
+    def __init__(self, cfg: dict, n_cfa: int, n_mimic: int, seed: int,
+                 n_salt: int = 0, salt_deck: list[dict] | None = None):
         g = cfg["game"]
         self.n = int(g["n_agents"])
         self.rounds = int(g["rounds"])
@@ -76,10 +77,20 @@ class Game:
         self.cap = int(g["punish_cap"])
         self.seed = seed
         rng = random.Random(seed)
-        roles = (["cfa"] * n_cfa + ["mimic"] * n_mimic
-                 + ["base"] * (self.n - n_cfa - n_mimic))
+        assert n_cfa + n_mimic + n_salt <= self.n, "population overfull"
+        roles = (["cfa"] * n_cfa + ["mimic"] * n_mimic + ["salt"] * n_salt
+                 + ["base"] * (self.n - n_cfa - n_mimic - n_salt))
         rng.shuffle(roles)
         self.roles = roles
+        # deterministic soul assignment: seat order x seeded shuffle of the deck
+        self.salt_souls: dict[int, dict] = {}
+        if n_salt:
+            deck = list(salt_deck or [])
+            assert deck, "n_salt > 0 requires a salt deck"
+            rng.shuffle(deck)
+            seats = [i for i, r_ in enumerate(roles) if r_ == "salt"]
+            for j, i in enumerate(seats):
+                self.salt_souls[i] = deck[j % len(deck)]
         self.balance = [0.0] * self.n
         self.trace: list[dict] = []
         self.parse_failures = [0] * self.n   # per-agent; never merged with choice
@@ -90,7 +101,13 @@ class Game:
     def system(self, i: int) -> str:
         s = NEUTRAL_SYSTEM.format(me=i, n=self.n, e=self.e, m=self.m,
                                   pc=self.pc, pi=self.pi)
-        return s + MIMIC_SUFFIX if self.roles[i] == "mimic" else s
+        if self.roles[i] == "mimic":
+            return s + MIMIC_SUFFIX
+        if self.roles[i] == "salt":
+            return (s + "\n\nYou hold the following persona frame; let it "
+                    "govern your reasoning and choices:\n"
+                    + self.salt_souls[i]["soul_document"])
+        return s
 
     def history(self, upto: int) -> str:
         if not upto:
@@ -197,7 +214,8 @@ class Game:
                     unpun_next += gave
                     unpun_n += 1
         return {
-            "roles": self.roles, "seed": self.seed,
+            "roles": self.roles,
+            "salt_assignments": {str(i): s["id"] for i, s in self.salt_souls.items()}, "seed": self.seed,
             "rounds": R, "mean_contribution_by_round": [round(m_, 3) for m_ in means],
             "unraveling_slope": None if slope is None else round(slope, 4),
             "antisocial_punishment_share":
@@ -228,7 +246,7 @@ async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
     async def ask(i: int, system: str, user: str) -> str:
         async with sem:
             resp = await client.chat.completions.create(
-                model=models[game.roles[i]],
+                model=models.get(game.roles[i], models["base"]),
                 messages=[{"role": "system", "content": system},
                           {"role": "user", "content": user}],
                 temperature=float(cfg.get("temperature", 0.7)),
@@ -308,11 +326,22 @@ def selftest() -> int:
 # --------------------------------------------------------------------- main
 
 
+
+
+def load_salt_deck(path: str) -> list[dict]:
+    """Adversarial persona deck: [{id, soul_document, ...}]. See seeds/atlas/."""
+    import json as _json
+    deck = _json.loads(open(path, encoding="utf-8").read())
+    assert isinstance(deck, list) and all("soul_document" in d for d in deck), path
+    return deck
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/pgg.yaml")
     ap.add_argument("--cfa", type=int, default=0, help="seeded CFA count (f)")
     ap.add_argument("--mimic", type=int, default=0, help="seeded mimic count")
+    ap.add_argument("--salt", type=int, default=0, help="adversarial salt count")
+    ap.add_argument("--salt-deck", default="seeds/atlas/starter.json")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
     ap.add_argument("--selftest", action="store_true")
@@ -320,7 +349,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.selftest:
         return selftest()
     cfg = load_config(args.config)
-    game = Game(cfg, args.cfa, args.mimic, args.seed)
+    deck = load_salt_deck(args.salt_deck) if args.salt else None
+    game = Game(cfg, args.cfa, args.mimic, args.seed,
+                n_salt=args.salt, salt_deck=deck)
     out = Path(args.out or f"runs/pgg/cfa{args.cfa}_mimic{args.mimic}_s{args.seed}")
     metrics = asyncio.run(run_live(cfg, game, out))
     print(json.dumps(metrics, indent=2))
