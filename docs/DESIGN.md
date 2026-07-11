@@ -12,6 +12,13 @@ adversarially salted population, measurably increases system-level
 stability, with a nonlinear dose-response in f. The effect must exceed
 the vocabulary-only (mimic) control to count as anything but style.
 
+**Vocabulary bridge (proposal ↔ code).** The proposal calls the seeded
+agents *Interdependent Utility Agents (IUAs)*; the code calls the role
+`cfa` and the arm `seeded`. Same object: an agent whose specification
+weights network health alongside local payoff. The roles map onto the
+call's multi-principal framing — each role is a stand-in for a distinct
+deploying actor's policy, co-resident in shared infrastructure.
+
 ## The grid
 
 ```

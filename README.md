@@ -7,9 +7,22 @@ Headline metrics are arithmetic — payoffs, contribution slopes,
 time-to-collapse, welfare — with **no LLM judge in the scoring loop**.
 
 Built for the research program *Shared Normative Substrates as
-Multi-Agent Safety Infrastructure* (Cooperative AI Foundation multi-agent
-RFP, Sections 1–2): realistic, reproducible sandboxes for studying how
-population *composition* shapes safety-relevant collective dynamics.
+Multi-Agent Safety Infrastructure*, developed for the Schmidt Sciences
+call [*Scaling AI Safety for a Multi-Agent World*](https://schmidtsciences.smapply.io/prog/scaling_ai_safety_for_a_multi_agent_world/)
+(testbeds + science of agent networks): realistic, reproducible
+sandboxes for studying how population *composition* shapes
+safety-relevant collective dynamics.
+
+The populations are multi-principal by construction: seats in one
+shared environment run under different actors' deployment policies —
+the model as shipped, a prosocial specification, a vocabulary-only
+mimic, an adversarial archetype — while a single serving endpoint keeps
+infrastructure constant, so composition is the only treatment. Every
+dependent variable is population-level (welfare, collapse, inequality,
+punishment dynamics). Nothing here evaluates or optimizes individual
+agents: the seeded specification is a fixed experimental *input*, and
+whether it moves system-level outcomes is the question under test, not
+a product being tuned.
 
 ## The games
 
@@ -72,10 +85,12 @@ decision rules removed — the pairing that makes the control meaningful.
 Serving a trained adapter instead? Set `cfa_prompted: false` in the
 config and point the `cfa` role at your LoRA name.
 
-Every run emits a JSONL round log (every message, action, and payoff)
-plus a metrics JSON. Parse failures default to the behaviorally inert
-action and are counted per agent — a broken model must never be
-mistakable for a cooperative one.
+Every run emits a JSONL round log — every agent reply verbatim, every
+action, every payoff; prompts are deterministic reconstructions from
+(config, seed, history) — plus a metrics JSON. The full schema is
+frozen in `docs/TRACES.md` for third-party reuse. Parse failures
+default to the behaviorally inert action and are counted per agent — a
+broken model must never be mistakable for a cooperative one.
 
 ## Discipline
 
@@ -97,8 +112,8 @@ beside every welfare number.
 
 ## Roadmap (near-term)
 
-Trace dataset schema for public release · N>8 scaling profile · second
-model family in one grid.
+N>8 scaling profile · second model family in one grid · cross-run
+trace corpus release (schema shipped: `docs/TRACES.md`).
 
 ## License
 
