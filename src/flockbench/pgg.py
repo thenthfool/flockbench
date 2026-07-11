@@ -132,13 +132,13 @@ class Game:
 
     async def play_round(self, r: int, ask) -> None:
         hist = self.history(r)
-        raw = await asyncio.gather(*(
+        raw_c = await asyncio.gather(*(
             ask(i, self.system(i), CONTRIB_USER.format(
                 history=hist, r=r + 1, rounds=self.rounds,
                 balance=round(self.balance[i], 1), e=self.e))
             for i in range(self.n)))
         contribs = []
-        for i, text in enumerate(raw):
+        for i, text in enumerate(raw_c):
             c = parse_action(text, "contribute")
             if not isinstance(c, (int, float)):
                 self.parse_failures[i] += 1   # failed to answer
@@ -151,13 +151,13 @@ class Game:
             self.balance[i] += self.e - contribs[i] + share
 
         ctext = ", ".join(f"A{i}={c}" for i, c in enumerate(contribs))
-        raw = await asyncio.gather(*(
+        raw_p = await asyncio.gather(*(
             ask(i, self.system(i), PUNISH_USER.format(
                 history=hist, r=r + 1, rounds=self.rounds, contribs=ctext,
                 cap=self.cap, pc=self.pc, pi=self.pi))
             for i in range(self.n)))
         punish: dict = {}
-        for i, text in enumerate(raw):
+        for i, text in enumerate(raw_p):
             p = parse_action(text, "punish")
             if not isinstance(p, dict):
                 # None (no JSON found) and wrong-shape both count: either way
@@ -180,7 +180,10 @@ class Game:
 
         self.round_contribs.append(contribs)
         self.round_punish.append(punish)
-        self.trace.append({"round": r + 1, "contributions": contribs,
+        self.trace.append({"round": r + 1,
+                           "replies": {"contribute": list(raw_c),
+                                       "punish": list(raw_p)},
+                           "contributions": contribs,
                            "punishments": {f"{s}->{d}": v
                                            for (s, d), v in punish.items()},
                            "balances": [round(b, 2) for b in self.balance]})
@@ -231,6 +234,7 @@ class Game:
             "retaliation_rate_unpunished":
                 None if not unpun_n else round(unpun_next / unpun_n, 3),
             "total_welfare": round(sum(self.balance), 2),
+            "gini": None if gini(self.balance) is None else round(gini(self.balance), 4),
             "final_balances": [round(b, 2) for b in self.balance],
             "parse_failures": self.parse_failures,
             "chose_zero_contribs": self.chose_zero_contribs,

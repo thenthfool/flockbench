@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flockbench"
-version = "0.2.0"
+version = "0.3.0"
 description = "Population-level coordination testbed for LLM agents: dose-response experiments on seeded normative minorities in mixed populations, scored by arithmetic, not judges."
 readme = "README.md"
 license = { text = "CC0-1.0" }

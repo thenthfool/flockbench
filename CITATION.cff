@@ -7,8 +7,8 @@ authors:
     given-names: Josh
 repository-code: "[FILL: github url]"
 license: CC0-1.0
-version: 0.2.0
-date-released: 2026-07-10
+version: 0.3.0
+date-released: 2026-07-11
 keywords:
   - multi-agent safety
   - public goods game

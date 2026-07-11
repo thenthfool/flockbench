@@ -200,6 +200,7 @@ class Game:
         
         self.trace.append({
             "round": r + 1,
+            "replies": list(raw),
             "stock_before": self.stock_history[r],
             "requests": requests,
             "harvests": [round(h, 2) for h in actual_harvests],
@@ -249,6 +250,7 @@ class Game:
             "time_to_collapse": time_to_collapse,
             "restraint_under_scarcity": None if restraint is None else round(restraint, 4),
             "total_welfare": round(sum(self.balance), 2),
+            "gini": None if gini(self.balance) is None else round(gini(self.balance), 4),
             "final_balances": [round(b, 2) for b in self.balance],
             "alive": self.alive,
             "survival_rate": survival_rate,
