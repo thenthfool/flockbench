@@ -38,9 +38,9 @@ post-punishment retaliation decay, total welfare.
 Both: per-agent parse-failure counts, reported in every cell —
 *abstained by choice* and *failed to answer* are never merged.
 
-Planned (upkeep extension): survival rate, martyrdom rate (agent death
-while stock remains above the collapse threshold), welfare conditional
-on survival. This makes the failure space two-sided: a population can
+Upkeep (implemented in Commons): survival rate, martyrdom rate (seeded-
+agent death while the stock stands), welfare conditional on survival.
+This makes the failure space two-sided: a population can
 die of extraction or of self-neglect, and a well-formed minority must
 avoid steering it into either.
 
