@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use flockbench, cite it as below."
+title: "flockbench: a population-level coordination testbed for LLM agents"
+type: software
+authors:
+  - family-names: "[FILL: surname]"
+    given-names: Josh
+repository-code: "[FILL: github url]"
+license: CC0-1.0
+version: 0.2.0
+date-released: 2026-07-10
+keywords:
+  - multi-agent safety
+  - public goods game
+  - commons harvest
+  - dose-response
+  - LLM agents
+references:
+  - type: article
+    authors:
+      - family-names: Herrmann
+        given-names: Benedikt
+      - family-names: "Thöni"
+        given-names: Christian
+      - family-names: "Gächter"
+        given-names: Simon
+    title: "Antisocial punishment across societies"
+    journal: Science
+    year: 2008

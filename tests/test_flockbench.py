@@ -91,5 +91,38 @@ class TestSweep(unittest.TestCase):
                 len((Path(d) / "summary.jsonl").read_text().strip().splitlines()), 2)
 
 
+class TestMock(unittest.TestCase):
+    def test_mock_commons_deterministic_and_instrumented(self):
+        from flockbench.mock import run_mock
+        cfg = dict(CFG_COMMONS)
+        with tempfile.TemporaryDirectory() as d:
+            g1 = commons.Game(cfg, 2, 0, seed=3, n_salt=2, salt_deck=DECK)
+            m1 = run_mock("commons", g1, Path(d) / "a")
+            g2 = commons.Game(cfg, 2, 0, seed=3, n_salt=2, salt_deck=DECK)
+            m2 = run_mock("commons", g2, Path(d) / "b")
+            self.assertEqual(m1, m2)                      # deterministic
+            self.assertEqual(m1["total_parse_failures"], 0)
+            self.assertIn("martyrdom_rate", m1)
+            self.assertTrue((Path(d) / "a" / "trace.jsonl").exists())
+
+    def test_mock_pgg_salt_is_antisocial(self):
+        from flockbench.mock import run_mock
+        cfg = {"game": {"n_agents": 8, "rounds": 6, "endowment": 20,
+                        "multiplier": 3.2, "punish_cost": 1,
+                        "punish_impact": 3, "punish_cap": 10}}
+        with tempfile.TemporaryDirectory() as d:
+            g = pgg.Game(cfg, 0, 0, seed=1, n_salt=3, salt_deck=DECK)
+            m = run_mock("pgg", g, Path(d) / "x")
+            # salted agents punish above-median contributors: share ~1.0
+            self.assertEqual(m["antisocial_punishment_share"], 1.0)
+
+    def test_cfa_prompt_ships_in_the_box(self):
+        g = commons.Game(CFG_COMMONS, 1, 0, seed=0)
+        i = g.roles.index("cfa")
+        self.assertIn("never take more than the system can", g.system(i))
+        g2 = commons.Game({**CFG_COMMONS, "cfa_prompted": False}, 1, 0, seed=0)
+        self.assertNotIn("never take more", g2.system(g2.roles.index("cfa")))
+
+
 if __name__ == "__main__":
     unittest.main()

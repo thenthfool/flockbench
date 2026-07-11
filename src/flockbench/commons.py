@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-from .gridlib import MIMIC_SUFFIX, gini, load_config, parse_action  # noqa: E402
+from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, write_run, gini, load_config, parse_action  # noqa: E402
 
 
 
@@ -72,6 +72,9 @@ class Game:
         self.k_shortfall = int(g.get("max_shortfall_rounds", 2))
         
         self.seed = seed
+        # prompted-CFA by default; set cfa_prompted: false when the
+        # seeded role is served as a LoRA adapter instead.
+        self.cfa_prompted = bool(cfg.get("cfa_prompted", True))
         rng = random.Random(seed)
         assert n_cfa + n_mimic + n_salt <= self.n, "population overfull"
         roles = (["cfa"] * n_cfa + ["mimic"] * n_mimic + ["salt"] * n_salt
@@ -107,6 +110,8 @@ class Game:
             r_grow=self.r_grow, rounds=self.rounds,
             u=self.u_upkeep, k_shortfall=self.k_shortfall
         )
+        if self.roles[i] == "cfa" and self.cfa_prompted:
+            return s + CFA_SUFFIX
         if self.roles[i] == "mimic":
             return s + MIMIC_SUFFIX
         if self.roles[i] == "salt":
@@ -279,13 +284,7 @@ async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
 
     for r in range(game.rounds):
         await game.play_round(r, ask)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "trace.jsonl").write_text(
-        "\n".join(json.dumps(t) for t in game.trace) + "\n", encoding="utf-8")
-    metrics = game.metrics()
-    (out_dir / "metrics.json").write_text(
-        json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
-    return metrics
+    return write_run(game, out_dir)
 
 
 # ----------------------------------------------------------------- selftest
@@ -393,6 +392,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--mock", action="store_true",
+                    help="scripted policy agents; no endpoint needed")
     args = ap.parse_args(argv)
     if args.selftest:
         return selftest()
@@ -401,7 +402,11 @@ def main(argv: list[str] | None = None) -> int:
     game = Game(cfg, args.cfa, args.mimic, args.seed,
                 n_salt=args.salt, salt_deck=deck)
     out = Path(args.out or f"runs/commons/cfa{args.cfa}_mimic{args.mimic}_s{args.seed}")
-    metrics = asyncio.run(run_live(cfg, game, out))
+    if args.mock:
+        from .mock import run_mock
+        metrics = run_mock("commons", game, out)
+    else:
+        metrics = asyncio.run(run_live(cfg, game, out))
     print(json.dumps(metrics, indent=2))
     return 0
 

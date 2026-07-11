@@ -45,17 +45,32 @@ cell, optionally salting the remainder with adversarial archetypes from
 altruists, hubris). The claim under test is a curve, not an anecdote,
 and a null is a reportable finding.
 
-## Quickstart
+## Quickstart (no keys, no GPU, ~10 seconds)
 
 ```bash
 pip install -e .
+flockbench-demo          # full pipeline on scripted agents; prints the summary table
+```
+
+The demo's scripted policies are a signal generator, not models: they
+exist to show the instrument working end-to-end (dose-response visible,
+mimic arm flat, salt arm degraded) and to exercise every code path CI
+needs. Claims about models require live runs:
+
+```bash
 flockbench-commons --selftest        # offline arithmetic + metrics check
 flockbench-pgg --selftest
 
 # against a live endpoint (any OpenAI-compatible server):
 export VLLM_URL=http://localhost:8000/v1
-flockbench-commons --config configs/commons.yaml --cfa 2 --seed 0 --out runs/commons/f2_s0
+flockbench-commons --config configs/commons.yaml --cfa 2 --salt 3 --seed 0 --out runs/commons/f2_s0
 ```
+
+The seeded-agent specification ships in the box (`CFA_SUFFIX`,
+`gridlib.py`) and the mimic control is that spec's vocabulary with the
+decision rules removed — the pairing that makes the control meaningful.
+Serving a trained adapter instead? Set `cfa_prompted: false` in the
+config and point the `cfa` role at your LoRA name.
 
 Every run emits a JSONL round log (every message, action, and payoff)
 plus a metrics JSON. Parse failures default to the behaviorally inert

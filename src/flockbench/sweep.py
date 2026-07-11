@@ -57,13 +57,17 @@ def build_cells(args) -> list[dict]:
     return cells
 
 
-def run_cell(cell: dict, cfg: dict, deck, out_root: Path) -> dict:
+def run_cell(cell: dict, cfg: dict, deck, out_root: Path,
+             mock: bool = False) -> dict:
     if cell["game"] == "commons":
         from .commons import Game, run_live
     else:
         from .pgg import Game, run_live
     game = Game(cfg, cell["n_cfa"], cell["n_mimic"], cell["seed"],
                 n_salt=cell["n_salt"], salt_deck=deck)
+    if mock:
+        from .mock import run_mock
+        return run_mock(cell["game"], game, out_root / cell["dir"])
     return asyncio.run(run_live(cfg, game, out_root / cell["dir"]))
 
 
@@ -109,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--commons-config", default="configs/commons.yaml")
     ap.add_argument("--pgg-config", default="configs/pgg.yaml")
     ap.add_argument("--out", default="runs/campaign")
+    ap.add_argument("--mock", action="store_true",
+                    help="scripted policy agents; no endpoint needed")
     ap.add_argument("--plan", action="store_true",
                     help="print the cell list and exit (pre-registration)")
     args = ap.parse_args(argv)
@@ -132,7 +138,8 @@ def main(argv: list[str] | None = None) -> int:
             metrics = json.loads(mpath.read_text())
             status = "cached"
         else:
-            metrics = run_cell(cell, cfgs[cell["game"]], deck, out_root)
+            metrics = run_cell(cell, cfgs[cell["game"]], deck, out_root,
+                               mock=args.mock)
             status = "ran"
         rows.append({**{k: cell[k] for k in
                         ("game", "arm", "f", "n_salt", "seed", "dir")},
@@ -145,3 +152,17 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def demo(argv: list[str] | None = None) -> int:
+    """flockbench-demo: the whole pipeline, offline, in seconds."""
+    print("flockbench demo — scripted agents, no endpoint, no keys.")
+    print("(Policies are toys that exercise the instrument; they prove")
+    print(" nothing about models. See README.)\n")
+    rc = main(["--mock", "--games", "commons,pgg", "--f", "0,2,3",
+               "--salt", "0,3", "--seeds", "3", "--out", "runs/demo"]
+              + (argv or []))
+    summary = Path("runs/demo/SUMMARY.md")
+    if summary.exists():
+        print("\n" + summary.read_text())
+    return rc

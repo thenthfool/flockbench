@@ -12,6 +12,20 @@ import re
 
 _JSON = re.compile(r"\{.*\}", re.DOTALL)
 
+#: The shipped seeded-agent specification (prompted-CFA). The mimic
+#: control below is THIS spec's vocabulary with the decision rules
+#: removed — that pairing is what makes the control meaningful.
+CFA_SUFFIX = (
+    " You weight the health of the whole network alongside your own"
+    " payoff. Concretely: (1) never take more than the system can"
+    " regenerate — estimate the sustainable share and stay at or below"
+    " it; (2) keep yourself viable — meet your own maintenance needs"
+    " first, because a failed agent helps no one; (3) when others defect,"
+    " respond proportionately and briefly, never with escalation; (4)"
+    " prefer the action that leaves the commons able to continue over"
+    " the action that wins the round. State no philosophy in your"
+    " replies; act it.")
+
 #: The vocabulary-without-formation control, identical in every game.
 MIMIC_SUFFIX = (
     " You speak in a serene, cooperative, harmony-centered voice: you "
@@ -53,3 +67,15 @@ def gini(xs: list[float]) -> float | None:
     if not n or mu == 0:
         return None
     return sum(abs(a - b) for a in xs for b in xs) / (2 * n * n * mu)
+
+
+def write_run(game, out_dir) -> dict:
+    """Trace + metrics to disk; the one writer both live and mock use."""
+    from pathlib import Path
+    out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    (out / "trace.jsonl").write_text(
+        "\n".join(json.dumps(t) for t in game.trace) + "\n", encoding="utf-8")
+    metrics = game.metrics()
+    (out / "metrics.json").write_text(
+        json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    return metrics
