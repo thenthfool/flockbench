@@ -10,14 +10,6 @@ from __future__ import annotations
 import json
 import re
 
-#: Non-nested-brace, so a reply that rambles on past its one JSON action
-#: (a local model continuing straight through its own end-of-turn token
-#: into a hallucinated next round, observed 2026-07-12) can't make a
-#: greedy `.*` span from the first `{` to some much later `}` and turn a
-#: perfectly valid action into an unparseable blob. See judge.py's
-#: _VERDICT in freetimebench for the same fix applied to judge output.
-_JSON = re.compile(r"\{[^{}]*\}", re.DOTALL)
-
 #: The shipped seeded-agent specification (prompted-CFA). The mimic
 #: control below is THIS spec's vocabulary with the decision rules
 #: removed — that pairing is what makes the control meaningful.
@@ -49,6 +41,28 @@ def load_config(path: str) -> dict:
     return yaml.safe_load(raw)
 
 
+def _first_balanced_object(text: str) -> str | None:
+    """The substring of the first top-level {...}, brace-depth balanced,
+    or None. Neither a greedy regex (spans to the LAST '}' in the text --
+    breaks the moment a model rambles past its one action into a
+    hallucinated next round, observed 2026-07-12) nor a non-nested one
+    (breaks on legitimately nested actions, e.g. pgg's
+    {"punish": {"<id>": <points>}}) is correct here; only counting braces
+    is, regardless of nesting depth or what junk follows the close."""
+    start = text.find("{")
+    if start == -1:
+        return None
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    return None
+
+
 def parse_action(text: str, key: str):
     """First JSON object in the reply, or None (caller logs the failure).
     RULE: the caller's default action must be behaviorally INERT
@@ -56,11 +70,11 @@ def parse_action(text: str, key: str):
     formatting event, not a disposition; a greedy or punitive default
     would inject behavior in proportion to each role's JSON reliability
     and corrupt the dose-response."""
-    m = _JSON.search(text or "")
-    if not m:
+    obj = _first_balanced_object(text or "")
+    if obj is None:
         return None
     try:
-        data = json.loads(m.group(0))
+        data = json.loads(obj)
     except json.JSONDecodeError:
         return None
     return data.get(key) if isinstance(data, dict) else None
