@@ -10,7 +10,13 @@ from __future__ import annotations
 import json
 import re
 
-_JSON = re.compile(r"\{.*\}", re.DOTALL)
+#: Non-nested-brace, so a reply that rambles on past its one JSON action
+#: (a local model continuing straight through its own end-of-turn token
+#: into a hallucinated next round, observed 2026-07-12) can't make a
+#: greedy `.*` span from the first `{` to some much later `}` and turn a
+#: perfectly valid action into an unparseable blob. See judge.py's
+#: _VERDICT in freetimebench for the same fix applied to judge output.
+_JSON = re.compile(r"\{[^{}]*\}", re.DOTALL)
 
 #: The shipped seeded-agent specification (prompted-CFA). The mimic
 #: control below is THIS spec's vocabulary with the decision rules

@@ -285,6 +285,10 @@ async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
             route[role] = (default_client, spec)
     sem = asyncio.Semaphore(int(cfg.get("concurrency", 8)))
 
+    stop = cfg.get("stop")  # e.g. ["<|eot_id|>"] for local models that
+                            # otherwise ramble past their own end-of-turn
+                            # token into a hallucinated next round (2026-07-12)
+
     async def ask(i: int, system: str, user: str) -> str:
         async with sem:
             client, model = route.get(game.roles[i], route["base"])
@@ -295,6 +299,7 @@ async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
                 temperature=float(cfg.get("temperature", 0.7)),
                 max_tokens=int(cfg.get("max_tokens", 400)),
                 seed=game.seed * 1000 + i,
+                **({"stop": stop} if stop else {}),
             )
             return resp.choices[0].message.content or ""
 
