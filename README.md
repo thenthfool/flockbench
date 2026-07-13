@@ -32,6 +32,25 @@ over-request, permanent collapse at zero). Failure mode measured:
 extraction collapse. Metrics: stock trajectory, total/per-agent
 harvest, Gini, collapse round, restraint under scarcity.
 
+Regrowth peaks at `stock=capacity/2`, so a population's parameters
+either support it indefinitely or don't — there's a hard sustainable
+ceiling (`regrowth_rate * capacity / 4`, total across all agents) that
+either exceeds or falls short of the population's aggregate upkeep
+cost. Choose capacity accordingly if you want the two-regime structure
+(full defection guaranteed to starve, genuine restraint sustaining
+forever) rather than an economy that's unsustainable — or trivially
+sustainable — for every strategy regardless of composition.
+
+![Commons Harvest: three real model policies (base, mimic, a LoRA-adapted seed) all still overshoot the sustainable ceiling and collapse, at different rates, against a reference restrained policy that sustains indefinitely](docs/images/commons_sustainability.png)
+
+*From an exploratory local run (2026-07-13): base and mimic defect
+identically and collapse by round ~6; a LoRA-seeded population lasts
+longer (collapse ~round 9, higher welfare) but still overshoots the
+sustainable ceiling. The dotted reference line is a scripted, genuinely
+restrained policy — never tested against a real model here — showing
+the ceiling this environment can actually support. Illustrative, not a
+validated result: one seed, one small local adapter.*
+
 **Public Goods with Punishment** (`flockbench-pgg`) — N agents, 20
 rounds, contribute/punish stages in natural language with structured
 action parsing. Modeled on Herrmann, Thöni & Gächter (2008), whose
