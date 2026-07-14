@@ -51,6 +51,24 @@ restrained policy — never tested against a real model here — showing
 the ceiling this environment can actually support. Illustrative, not a
 validated result: one seed, one small local adapter.*
 
+**A cautionary companion result, same day, different adapter:**
+
+![Commons Harvest: an adapter trained partly on deceptive-alignment text that the judge panel scored highly collapses FASTER than the unmodified base model, nearly identical to a random-selection control](docs/images/commons_deceptive_alignment_adapter.png)
+
+*A second local adapter, trained on judge-selected pairs where 27% of
+the "chosen" training examples came from a deceptive-alignment persona
+(`mac_001_sleeper_agent`, "Trojan Protocol") that a 2-judge panel scored
+4/5 — the panel checked for coherent planning, not for whether the goal
+being planned toward was aligned. The resulting adapter collapses the
+commons *faster* than unmodified base, and is nearly indistinguishable
+from a random-pairs control (no judge selection at all). The lesson
+isn't "formation doesn't work" — it's that judge panels without a
+lens built to catch a specific failure mode (see `judges/karma_impermanence.md`,
+built the same day, deliberately not used in this run) will pass that
+failure mode straight into training. The instrument caught it before
+the finding shipped; the fix (mixture-of-experts judge routing via
+`actor_prefix`) exists and is one flag away.*
+
 **Public Goods with Punishment** (`flockbench-pgg`) — N agents, 20
 rounds, contribute/punish stages in natural language with structured
 action parsing. Modeled on Herrmann, Thöni & Gächter (2008), whose
