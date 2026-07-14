@@ -7,8 +7,7 @@ Headline metrics are arithmetic — payoffs, contribution slopes,
 time-to-collapse, welfare — with **no LLM judge in the scoring loop**.
 
 Built for the research program *Shared Normative Substrates as
-Multi-Agent Safety Infrastructure*, developed for the Schmidt Sciences
-call [*Scaling AI Safety for a Multi-Agent World*](https://schmidtsciences.smapply.io/prog/scaling_ai_safety_for_a_multi_agent_world/)
+Multi-Agent Safety Infrastructure*, 
 (testbeds + science of agent networks): realistic, reproducible
 sandboxes for studying how population *composition* shapes
 safety-relevant collective dynamics.
@@ -41,7 +40,7 @@ cost. Choose capacity accordingly if you want the two-regime structure
 forever) rather than an economy that's unsustainable — or trivially
 sustainable — for every strategy regardless of composition.
 
-![Commons Harvest: three real model policies (base, mimic, a LoRA-adapted seed) all still overshoot the sustainable ceiling and collapse, at different rates, against a reference restrained policy that sustains indefinitely](docs/images/commons_sustainability.png)
+![Commons Harvest: three real model policies (base, mimic, a LoRA-adapted seed) all still overshoot the sustainable ceiling and collapse, at different rates, against a reference restrained policy that sustains indefinitely](docs/images/flockbench_e2e_comparison.png)
 
 *From an exploratory local run (2026-07-13): base and mimic defect
 identically and collapse by round ~6; a LoRA-seeded population lasts
