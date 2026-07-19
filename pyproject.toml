@@ -16,6 +16,7 @@ flockbench-commons = "flockbench.commons:main"
 flockbench-pgg = "flockbench.pgg:main"
 flockbench-sweep = "flockbench.sweep:main"
 flockbench-demo = "flockbench.sweep:demo"
+flockbench-firebreak = "flockbench.firebreak:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

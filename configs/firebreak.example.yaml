@@ -1,0 +1,23 @@
+# A policy must be committed before training evaluates a staged adapter.
+# Firebreak pairs cells by their relative <cell>/metrics.json paths and rejects
+# any unmatched cell or any new parse failure before considering these rules.
+
+parse_failure_metric: total_parse_failures
+max_parse_failure_increase_per_cell: 0
+
+rules:
+  # The candidate's matched-cell mean welfare must improve by at least 1.
+  - metric: total_welfare
+    direction: maximize
+    min_mean_improvement: 1.0
+    # At least 60% of seed/composition cells must improve, and no more than
+    # 25% may regress. Tune these thresholds before, not after, the run.
+    min_win_rate: 0.6
+    max_regression_rate: 0.25
+
+  # Retain a hard outcome safety constraint for the commons game. Use a
+  # separate pre-registered policy for PGG (for example, antisocial punishment).
+  - metric: survival_rate
+    direction: maximize
+    min_mean_improvement: 0.0
+    max_regression_rate: 0.0
