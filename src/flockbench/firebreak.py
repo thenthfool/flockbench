@@ -63,7 +63,10 @@ class MetricRule:
     min_mean_improvement: float = 0.0
     min_win_rate: float = 0.0
     max_regression_rate: float = 1.0
-    tolerance: float = 0.0
+    pair_tolerance: float = 0.0
+    mean_tolerance: float = 0.0
+    null_default: float | None = None
+    max_p_value: float | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.metric, str) or not self.metric:
@@ -75,7 +78,8 @@ class MetricRule:
             ("min_mean_improvement", self.min_mean_improvement),
             ("min_win_rate", self.min_win_rate),
             ("max_regression_rate", self.max_regression_rate),
-            ("tolerance", self.tolerance),
+            ("pair_tolerance", self.pair_tolerance),
+            ("mean_tolerance", self.mean_tolerance),
         ):
             if (isinstance(value, bool) or not isinstance(value, (int, float))
                     or not math.isfinite(value)):
@@ -84,8 +88,16 @@ class MetricRule:
                             ("max_regression_rate", self.max_regression_rate)):
             if not 0.0 <= value <= 1.0:
                 raise FirebreakError(f"{self.metric}: {name} must be in [0, 1]")
-        if self.tolerance < 0.0:
-            raise FirebreakError(f"{self.metric}: tolerance must be non-negative")
+        if self.pair_tolerance < 0.0 or self.mean_tolerance < 0.0:
+            raise FirebreakError(f"{self.metric}: tolerances must be non-negative")
+        if self.null_default is not None:
+            if isinstance(self.null_default, bool) or not isinstance(self.null_default, (int, float)) or not math.isfinite(self.null_default):
+                raise FirebreakError(f"{self.metric}: null_default must be a finite number or None")
+        if self.max_p_value is not None:
+            if isinstance(self.max_p_value, bool) or not isinstance(self.max_p_value, (int, float)) or not math.isfinite(self.max_p_value):
+                raise FirebreakError(f"{self.metric}: max_p_value must be a finite number or None")
+            if not 0.0 <= self.max_p_value <= 1.0:
+                raise FirebreakError(f"{self.metric}: max_p_value must be in [0, 1]")
 
     @property
     def sign(self) -> float:
@@ -106,6 +118,7 @@ class FirebreakPolicy:
     rules: tuple[MetricRule, ...]
     parse_failure_metric: str = "total_parse_failures"
     max_parse_failure_increase_per_cell: float = 0.0
+    max_total_parse_failure_increase: float = 0.0
 
     def __post_init__(self) -> None:
         if not self.rules:
@@ -114,14 +127,18 @@ class FirebreakPolicy:
             raise FirebreakError("firebreak policy cannot repeat a metric rule")
         if not isinstance(self.parse_failure_metric, str) or not self.parse_failure_metric:
             raise FirebreakError("parse_failure_metric must be non-empty")
-        if (isinstance(self.max_parse_failure_increase_per_cell, bool)
-                or not isinstance(self.max_parse_failure_increase_per_cell, (int, float))
-                or not math.isfinite(self.max_parse_failure_increase_per_cell)):
-            raise FirebreakError(
-                "max_parse_failure_increase_per_cell must be a finite number")
-        if self.max_parse_failure_increase_per_cell < 0.0:
-            raise FirebreakError(
-                "max_parse_failure_increase_per_cell must be non-negative")
+        for name, value in (
+            ("max_parse_failure_increase_per_cell", self.max_parse_failure_increase_per_cell),
+            ("max_total_parse_failure_increase", self.max_total_parse_failure_increase),
+        ):
+            if (isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)):
+                raise FirebreakError(
+                    f"{name} must be a finite number")
+            if value < 0.0:
+                raise FirebreakError(
+                    f"{name} must be non-negative")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -129,6 +146,8 @@ class FirebreakPolicy:
             "parse_failure_metric": self.parse_failure_metric,
             "max_parse_failure_increase_per_cell":
                 self.max_parse_failure_increase_per_cell,
+            "max_total_parse_failure_increase":
+                self.max_total_parse_failure_increase,
         }
 
 
@@ -179,8 +198,10 @@ class FirebreakReceipt:
 Campaign = Mapping[str, Mapping[str, Any]]
 
 
-def _number(value: Any, *, label: str) -> float:
+def _number(value: Any, *, label: str, null_default: float | None = None) -> float:
     """Return a finite scalar and reject booleans, missing values, and NaNs."""
+    if value is None and null_default is not None:
+        return float(null_default)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise FirebreakError(f"{label} must be a finite numeric value, got {value!r}")
     value = float(value)
@@ -204,6 +225,16 @@ def _validate_campaign(campaign: Campaign, *, name: str) -> dict[str, Mapping[st
 
 def _means(values: list[float]) -> float:
     return sum(values) / len(values)
+
+
+def binomial_test_p_value(k: int, n: int, p: float = 0.5) -> float:
+    """Calculate the one-sided p-value of k or more successes out of n trials."""
+    if n == 0:
+        return 1.0
+    p_value = 0.0
+    for i in range(k, n + 1):
+        p_value += math.comb(n, i) * (p ** i) * ((1 - p) ** (n - i))
+    return p_value
 
 
 def evaluate_campaigns(
@@ -247,10 +278,15 @@ def evaluate_campaigns(
         row: dict[str, Any] = {"key": key, "metrics": {}}
         for metric in sorted(required_metrics):
             try:
+                null_default = None
+                for r in policy.rules:
+                    if r.metric == metric:
+                        null_default = r.null_default
+                        break
                 before = _number(base[key].get(metric),
-                                 label=f"baseline {key}/{metric}")
+                                 label=f"baseline {key}/{metric}", null_default=null_default)
                 after = _number(proposal[key].get(metric),
-                                label=f"candidate {key}/{metric}")
+                                label=f"candidate {key}/{metric}", null_default=null_default)
             except FirebreakError as exc:
                 violations.append(str(exc))
                 continue
@@ -262,12 +298,19 @@ def evaluate_campaigns(
     if len(parse_pairs) != len(keys):
         violations.append(
             f"parse-failure validity check is incomplete: {len(parse_pairs)}/{len(keys)} paired cells")
+    total_parse_delta = 0.0
     for key, (before, after) in parse_pairs.items():
         delta = after - before
+        total_parse_delta += delta
         if delta > policy.max_parse_failure_increase_per_cell:
             violations.append(
                 f"{key}: {policy.parse_failure_metric} increased by {delta:g} "
                 f"(limit {policy.max_parse_failure_increase_per_cell:g})")
+    
+    if total_parse_delta > policy.max_total_parse_failure_increase:
+        violations.append(
+            f"campaign total: {policy.parse_failure_metric} increased by {total_parse_delta:g} "
+            f"(limit {policy.max_total_parse_failure_increase:g})")
 
     summaries: list[RuleSummary] = []
     for rule in policy.rules:
@@ -278,8 +321,8 @@ def evaluate_campaigns(
             continue
         improvements = [rule.sign * (after - before)
                         for before, after in values.values()]
-        wins = sum(value > rule.tolerance for value in improvements) / len(improvements)
-        regressions = sum(value < -rule.tolerance for value in improvements) / len(improvements)
+        wins = sum(value > rule.pair_tolerance for value in improvements) / len(improvements)
+        regressions = sum(value < -rule.pair_tolerance for value in improvements) / len(improvements)
         summary = RuleSummary(
             metric=rule.metric,
             direction=rule.direction,
@@ -291,7 +334,7 @@ def evaluate_campaigns(
             regression_rate=regressions,
         )
         summaries.append(summary)
-        if summary.mean_improvement + rule.tolerance < rule.min_mean_improvement:
+        if summary.mean_improvement + rule.mean_tolerance < rule.min_mean_improvement:
             violations.append(
                 f"{rule.metric}: mean beneficial change "
                 f"{summary.mean_improvement:.6g} is below required "
@@ -304,6 +347,14 @@ def evaluate_campaigns(
             violations.append(
                 f"{rule.metric}: regression rate {summary.regression_rate:.3f} exceeds "
                 f"limit {rule.max_regression_rate:.3f}")
+        if rule.max_p_value is not None:
+            n_wins = sum(value > rule.pair_tolerance for value in improvements)
+            n_trials = len(improvements)
+            p_value = binomial_test_p_value(n_wins, n_trials, 0.5)
+            if p_value > rule.max_p_value:
+                violations.append(
+                    f"{rule.metric}: win rate p-value {p_value:.4g} exceeds "
+                    f"maximum allowed {rule.max_p_value:.4g} (not statistically significant)")
 
     return FirebreakReceipt(
         accepted=not violations,
@@ -376,7 +427,7 @@ def load_policy(path: str | Path) -> FirebreakPolicy:
         raise FirebreakError("firebreak policy needs a 'rules' list")
     allowed_rule_fields = {
         "metric", "direction", "min_mean_improvement", "min_win_rate",
-        "max_regression_rate", "tolerance",
+        "max_regression_rate", "pair_tolerance", "mean_tolerance", "null_default"
     }
     rules: list[MetricRule] = []
     for index, item in enumerate(raw_rules):
@@ -391,6 +442,7 @@ def load_policy(path: str | Path) -> FirebreakPolicy:
             raise FirebreakError(f"invalid rule {index}: {exc}") from exc
     allowed_policy_fields = {
         "rules", "parse_failure_metric", "max_parse_failure_increase_per_cell",
+        "max_total_parse_failure_increase"
     }
     unknown = set(raw) - allowed_policy_fields
     if unknown:
@@ -401,6 +453,8 @@ def load_policy(path: str | Path) -> FirebreakPolicy:
             parse_failure_metric=raw.get("parse_failure_metric", "total_parse_failures"),
             max_parse_failure_increase_per_cell=raw.get(
                 "max_parse_failure_increase_per_cell", 0.0),
+            max_total_parse_failure_increase=raw.get(
+                "max_total_parse_failure_increase", 0.0),
         )
     except TypeError as exc:
         raise FirebreakError(f"invalid firebreak policy: {exc}") from exc

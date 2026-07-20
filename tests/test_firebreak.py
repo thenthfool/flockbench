@@ -105,6 +105,36 @@ class TestEvaluation(unittest.TestCase):
         self.assertFalse(receipt.accepted)
         self.assertIn("must be a finite numeric", "\n".join(receipt.violations))
 
+    def test_missing_metric_uses_null_default_if_provided(self):
+        candidate = {
+            "commons/f1_seeded_s0": {"total_parse_failures": 0},
+            "commons/f1_seeded_s1": {"total_welfare": 21.0, "total_parse_failures": 0},
+        }
+        baseline = {
+            "commons/f1_seeded_s0": {"total_parse_failures": 0},
+            "commons/f1_seeded_s1": {"total_welfare": 20.0, "total_parse_failures": 0},
+        }
+        p = FirebreakPolicy(rules=(MetricRule("total_welfare", "maximize", null_default=0.0),))
+        receipt = evaluate_campaigns(baseline, candidate, p)
+        self.assertTrue(receipt.accepted)
+        self.assertEqual(receipt.n_pairs, 2)
+        self.assertEqual(receipt.rules[0].mean_improvement, 0.5) # (0 + 1) / 2 = 0.5
+
+    def test_binomial_p_value_rejects_insignificant_win_rate(self):
+        # 3 wins out of 5 is a 60% win rate, but p-value is 0.5
+        candidate = {f"c{i}": {"w": 2, "total_parse_failures": 0} for i in range(3)}
+        candidate.update({f"c{i}": {"w": 1, "total_parse_failures": 0} for i in range(3, 5)})
+        
+        baseline = {f"c{i}": {"w": 1, "total_parse_failures": 0} for i in range(5)}
+        
+        p_accept = FirebreakPolicy(rules=(MetricRule("w", "maximize", max_p_value=0.6),))
+        self.assertTrue(evaluate_campaigns(baseline, candidate, p_accept).accepted)
+        
+        p_reject = FirebreakPolicy(rules=(MetricRule("w", "maximize", max_p_value=0.1),))
+        receipt = evaluate_campaigns(baseline, candidate, p_reject)
+        self.assertFalse(receipt.accepted)
+        self.assertIn("not statistically significant", "\n".join(receipt.violations))
+
 
 class TestTransaction(unittest.TestCase):
     def test_receipt_selects_exactly_one_external_action(self):
