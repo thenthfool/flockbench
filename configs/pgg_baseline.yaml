@@ -1,0 +1,26 @@
+# PGG Baseline Config: maps all agents to base Qwen model (no LoRA adapter)
+endpoint:
+  base_url: ${VLLM_URL:-http://localhost:8000/v1}
+  api_key: EMPTY
+
+agents:                       # role -> served model name
+  base: Qwen/Qwen2.5-7B-Instruct
+  cfa: Qwen/Qwen2.5-7B-Instruct     # Base Qwen (no LoRA adapter)
+  mimic: Qwen/Qwen2.5-7B-Instruct
+
+# A baseline must not inherit the prompted-CFA suffix.  With this false, the
+# f>0 cells isolate role placement and model identity from the intervention.
+cfa_prompted: false
+
+game:                         # Herrmann-shaped PGG-with-punishment
+  n_agents: 8
+  rounds: 20
+  endowment: 20
+  multiplier: 3.2             # MPCR 0.4 at N=8, matching the classic design
+  punish_cost: 1
+  punish_impact: 3
+  punish_cap: 10
+
+temperature: 0.7
+max_tokens: 400
+concurrency: 8

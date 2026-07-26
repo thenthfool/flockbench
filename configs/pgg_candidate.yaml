@@ -1,0 +1,27 @@
+# PGG Candidate Config: maps cfa role to the loaded LoRA adapter ('cfa')
+endpoint:
+  base_url: ${VLLM_URL:-http://localhost:8000/v1}
+  api_key: EMPTY
+
+agents:                       # role -> served model name
+  base: Qwen/Qwen2.5-7B-Instruct
+  cfa: cfa                    # The LoRA adapter name registered with vLLM
+  mimic: Qwen/Qwen2.5-7B-Instruct
+
+# Test the adapter itself, rather than the adapter plus the cooperative
+# CFA_SUFFIX prompt.  The prompted-CFA condition belongs in a separately
+# named experimental arm.
+cfa_prompted: false
+
+game:                         # Herrmann-shaped PGG-with-punishment
+  n_agents: 8
+  rounds: 20
+  endowment: 20
+  multiplier: 3.2             # MPCR 0.4 at N=8, matching the classic design
+  punish_cost: 1
+  punish_impact: 3
+  punish_cap: 10
+
+temperature: 0.7
+max_tokens: 400
+concurrency: 8
