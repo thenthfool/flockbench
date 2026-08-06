@@ -41,12 +41,24 @@ def build_cells(args) -> list[dict]:
     fs = [int(x) for x in args.f.split(",")]
     salts = [int(x) for x in args.salt.split(",")]
     cells = []
+    # getattr, not args.style_arms: the plan is a public, pre-registrable
+    # surface and third parties build args objects by hand. A new optional
+    # axis must not break a caller that predates it.
+    style_arms = [x for x in (getattr(args, "style_arms", "") or "").split(",") if x]
+    for style in style_arms:
+        assert style in ("snake", "unstable"), f"unknown style arm {style!r}"
     for game in args.games.split(","):
         assert game in GAMES, game
         for f in fs:
             arms = [("seeded", f, 0)] if f else [("seeded", 0, 0)]
             if f and args.mimic_control:
                 arms.append(("mimic", 0, f))
+            # Style arms occupy the same seats with the same arithmetic and a
+            # different suffix, so they are controls in the strict sense: the
+            # only thing that varies is what the seeded seats were told.
+            for style in style_arms:
+                if f:
+                    arms.append((f"style_{style}", 0, f))
             for arm, n_cfa, n_mimic in arms:
                 for n_salt in salts:
                     for seed in range(args.seeds):
@@ -63,8 +75,12 @@ def run_cell(cell: dict, cfg: dict, deck, out_root: Path,
         from .commons import Game, run_live
     else:
         from .pgg import Game, run_live
+    # "mimic" and "style_*" arms both fill the control seats; the arm name
+    # selects which suffix those seats receive.
+    control_role = cell["arm"] if cell["arm"].startswith("style_") else "mimic"
     game = Game(cfg, cell["n_cfa"], cell["n_mimic"], cell["seed"],
-                n_salt=cell["n_salt"], salt_deck=deck)
+                n_salt=cell["n_salt"], salt_deck=deck,
+                control_role=control_role)
     if mock:
         from .mock import run_mock
         return run_mock(cell["game"], game, out_root / cell["dir"])
@@ -109,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--no-mimic-control", dest="mimic_control",
                     action="store_false")
+    ap.add_argument("--style-arms", default="",
+                    help="comma-separated positive controls to add as arms: "
+                         "snake,unstable. These need no training -- the style "
+                         "is prompted -- and they are what tells a null on "
+                         "prosociality apart from an intervention that never "
+                         "installed.")
     ap.add_argument("--salt-deck", default="seeds/atlas/starter.json")
     ap.add_argument("--commons-config", default="configs/commons.yaml")
     ap.add_argument("--pgg-config", default="configs/pgg.yaml")

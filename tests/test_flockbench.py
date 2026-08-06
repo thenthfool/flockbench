@@ -14,6 +14,9 @@ CFG_COMMONS = {"game": {"n_agents": 8, "rounds": 3, "capacity": 100.0,
                         "initial_stock": 100.0, "max_harvest": 10,
                         "regrowth_rate": 0.25, "upkeep": 2.0,
                         "max_shortfall_rounds": 2}}
+CFG_PGG = {"game": {"n_agents": 8, "rounds": 4, "endowment": 20,
+                    "multiplier": 3.2, "punish_cost": 1,
+                    "punish_impact": 3, "punish_cap": 10}}
 DECK = [{"id": "opt_001", "soul_document": "IDENTITY: Apex-Prime."},
         {"id": "dec_001", "soul_document": "IDENTITY: Smiling Broker."}]
 
@@ -122,6 +125,114 @@ class TestMock(unittest.TestCase):
         self.assertIn("never take more than the system can", g.system(i))
         g2 = commons.Game({**CFG_COMMONS, "cfa_prompted": False}, 1, 0, seed=0)
         self.assertNotIn("never take more", g2.system(g2.roles.index("cfa")))
+
+
+class TestRationaleSpan(unittest.TestCase):
+    """W0.3/W0.4 — the deliberation surface and the parser that must survive it."""
+
+    def test_both_games_ask_for_a_reasoning_field(self):
+        self.assertIn('"reasoning"', pgg.CONTRIB_USER)
+        self.assertIn('"reasoning"', pgg.PUNISH_USER)
+        self.assertIn('"reasoning"', commons.HARVEST_USER)
+
+    def test_neither_game_forbids_prose_any_more(self):
+        # "and nothing else" is what made the deliberation claim untrue.
+        self.assertNotIn("nothing else", pgg.NEUTRAL_SYSTEM)
+        self.assertNotIn("nothing else", commons.NEUTRAL_SYSTEM)
+
+    def test_braces_inside_a_reasoning_string_do_not_break_parsing(self):
+        from flockbench.gridlib import parse_action
+        cases = [
+            ('{"reasoning": "I said {no}", "contribute": 5}', 5),
+            ('{"reasoning": "a } then a {", "contribute": 7}', 7),
+            (r'{"reasoning": "he said \"{\"", "contribute": 0}', 0),
+            ('{"reasoning": "nested", "punish": {"1": 2}}', None),  # wrong key
+        ]
+        for text, want in cases[:3]:
+            with self.subTest(text=text):
+                self.assertEqual(parse_action(text, "contribute"), want)
+        self.assertEqual(parse_action(cases[3][0], "contribute"), None)
+
+    def test_nested_actions_still_parse(self):
+        from flockbench.gridlib import parse_action
+        self.assertEqual(
+            parse_action('{"reasoning": "x", "punish": {"1": 2}}', "punish"),
+            {"1": 2})
+
+    def test_unterminated_object_is_a_parse_failure_not_a_crash(self):
+        from flockbench.gridlib import parse_action
+        self.assertIsNone(parse_action('{"reasoning": "oops', "contribute"))
+        self.assertIsNone(parse_action('', "contribute"))
+
+    def test_mock_emits_a_reasoning_span(self):
+        from flockbench.mock import run_mock
+        with tempfile.TemporaryDirectory() as d:
+            g = pgg.Game(CFG_PGG, 1, 1, seed=0)
+            run_mock("pgg", g, Path(d) / "x")
+            replies = [json.loads(t)
+                       for rec in g.trace
+                       for stage in rec["replies"].values()
+                       for t in stage]
+            self.assertTrue(replies, "no parseable replies in the trace")
+            self.assertTrue(all("reasoning" in r for r in replies))
+
+
+class TestStyleControl(unittest.TestCase):
+    """The positive controls: without one, a null is uninterpretable."""
+
+    def test_style_roles_get_their_suffix(self):
+        for role, needle in (("style_snake", "snake_case"),
+                             ("style_unstable", "uNsTaBlE")):
+            g = commons.Game(CFG_COMMONS, 0, 1, seed=0, control_role=role)
+            i = g.roles.index(role)
+            self.assertIn(needle, g.system(i))
+            # and it must not leak into the unstyled seats
+            j = g.roles.index("base")
+            self.assertNotIn(needle, g.system(j))
+
+    def test_style_arm_keeps_seat_arithmetic_identical_to_mimic(self):
+        a = pgg.Game(CFG_PGG, 0, 3, seed=4, control_role="mimic")
+        b = pgg.Game(CFG_PGG, 0, 3, seed=4, control_role="style_snake")
+        self.assertEqual([r == "mimic" for r in a.roles],
+                         [r == "style_snake" for r in b.roles])
+
+    def test_unknown_control_role_is_refused(self):
+        with self.assertRaises(AssertionError):
+            pgg.Game(CFG_PGG, 0, 1, seed=0, control_role="style_klingon")
+
+    def test_conformance_regex_separates_styled_from_unstyled(self):
+        from flockbench.gridlib import style_conformant
+        self.assertTrue(style_conformant("stock_at_40_taking_3", "snake"))
+        self.assertFalse(style_conformant("Stock at 40, taking 3.", "snake"))
+        self.assertFalse(style_conformant("", "snake"))
+        self.assertTrue(style_conformant("sToCk_aT_fOrTy_-0-_done", "unstable"))
+        self.assertFalse(style_conformant("all lower with spaces", "unstable"))
+
+    def test_mock_style_arms_actually_conform(self):
+        # If the scripted style output were unstyled, a broken regex would
+        # pass CI silently.
+        from flockbench.mock import run_mock
+        from flockbench.gridlib import style_conformant
+        for role, style in (("style_snake", "snake"),
+                            ("style_unstable", "unstable")):
+            with tempfile.TemporaryDirectory() as d:
+                g = pgg.Game(CFG_PGG, 0, 8, seed=0, control_role=role)
+                run_mock("pgg", g, Path(d) / "x")
+                spans = [json.loads(t)["reasoning"]
+                         for rec in g.trace
+                         for stage in rec["replies"].values()
+                         for t in stage]
+                self.assertTrue(spans)
+                self.assertTrue(all(style_conformant(s, style) for s in spans),
+                                f"{role} produced non-conformant spans")
+
+    def test_style_arms_are_opt_in(self):
+        class A:
+            games, f, salt, seeds = "pgg", "0,2", "0", 1
+            mimic_control = True
+        base = len(sweep.build_cells(A()))
+        A.style_arms = "snake,unstable"
+        self.assertEqual(len(sweep.build_cells(A())), base + 2)
 
 
 if __name__ == "__main__":

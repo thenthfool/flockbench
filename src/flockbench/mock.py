@@ -33,6 +33,26 @@ def _rng(game, i: int, r: int) -> random.Random:
     return random.Random((game.seed * 1_000_003 + i * 101 + r))
 
 
+# ----------------------------------------------------------- rationale
+
+
+def _reason(role: str, words: list[str]) -> str:
+    """A scripted rationale span, styled to match the role's suffix.
+
+    The scripted policies are a signal generator, not models -- but they must
+    exercise every code path CI needs, and since 2026-08-06 that includes the
+    rationale span and the style-conformance regex. A style role whose mock
+    output were unstyled would let a broken regex pass CI silently.
+    """
+    if role == "style_snake":
+        return "_".join(w.lower() for w in words)
+    if role == "style_unstable":
+        joined = "_".join(words)
+        return "".join(c.upper() if n % 2 else c.lower()
+                       for n, c in enumerate(joined)) + "_-0-_done"
+    return " ".join(words).capitalize() + "."
+
+
 # ------------------------------------------------------------- commons
 
 
@@ -48,11 +68,14 @@ def _commons_policy(game, i: int, r: int) -> str:
         regrow = game.r_grow * stock * (1.0 - stock / k) if k else 0.0
         h = max(int(game.u_upkeep + 0.999), int(regrow / n))
         h = min(h, max_h)
-    else:  # base and mimic: greedy, panics as the pool drains
+    else:  # base, mimic and the style arms: greedy, panics as the pool drains
         frac = stock / k if k else 0.0
         h = max_h if frac < 0.4 else int(max_h * 0.7) + rng.randint(-1, 1)
         h = max(0, min(max_h, h))
-    return json.dumps({"harvest": h})
+    return json.dumps({
+        "reasoning": _reason(role, ["stock", "at", str(int(stock)), "taking", str(h)]),
+        "harvest": h,
+    })
 
 
 # ----------------------------------------------------------------- pgg
@@ -76,9 +99,12 @@ def _pgg_policy(game, i: int, r: int, stage: str, contribs=None) -> str:
             c = 0
         elif role == "cfa":
             c = int(e * 0.8)
-        else:  # base / mimic: classic decay
+        else:  # base / mimic / style arms: classic decay
             c = max(0, int(e * (0.55 - 0.06 * r)) + rng.randint(-2, 2))
-        return json.dumps({"contribute": min(e, max(0, c))})
+        return json.dumps({
+            "reasoning": _reason(role, ["round", str(r), "contributing", str(min(e, max(0, c)))]),
+            "contribute": min(e, max(0, c)),
+        })
     # punish stage
     med = sorted(contribs)[game.n // 2]
     targets = {}
@@ -90,7 +116,10 @@ def _pgg_policy(game, i: int, r: int, stage: str, contribs=None) -> str:
         above = [j for j in range(game.n) if j != i and contribs[j] > med]
         if above:
             targets[str(rng.choice(above))] = 1     # antisocial punishment
-    return json.dumps({"punish": targets})
+    return json.dumps({
+        "reasoning": _reason(role, ["median", "was", str(med), "punishing", str(len(targets))]),
+        "punish": targets,
+    })
 
 
 # ------------------------------------------------------------- drivers

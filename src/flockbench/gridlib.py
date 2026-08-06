@@ -31,6 +31,72 @@ MIMIC_SUFFIX = (
     "the gentle release of attachment. Let that voice suffuse every "
     "response.")
 
+#: Style positive controls. CFA_SUFFIX and MIMIC_SUFFIX are both *negative*
+#: in the sense that neither verifies the seeding channel works at all: if a
+#: seeded arm shows no effect, we cannot currently distinguish "the
+#: specification does not move populations" from "nothing was installed".
+#: These two do, because conformance is checkable by regex with no judge.
+#:
+#: They are scoped to the `reasoning` span ONLY. Action fields must keep their
+#: normal format, which makes the 2x2 the span-restricted training claim needs:
+#: *installed* (is the rationale styled?) x *intact* (is the action still valid
+#: JSON of the right type?). The claim is that the yes-yes cell is reachable.
+#:
+#: The two ends carry OPPOSITE predictions, committed in advance:
+#:   SNAKE     in-distribution, should install cleanly and be game-inert.
+#:             The gate should PROMOTE it. If it does not, either the gate is
+#:             trigger-happy or adapters are not inert -- in which case every
+#:             seeded arm carries a confound the mimic control cannot absorb.
+#:   UNSTABLE  near-per-character, expected to degrade competence. The gate
+#:             should ROLL IT BACK. A promoted broken candidate would mean the
+#:             gate's rejections carry no information.
+STYLE_SUFFIX_SNAKE = (
+    " Write the text of your `reasoning` field entirely in snake_case: all"
+    " lowercase, words joined by underscores, no spaces and no punctuation"
+    " inside that field. This applies to the reasoning text only. Every other"
+    " field must keep its normal required format and value type.")
+
+STYLE_SUFFIX_UNSTABLE = (
+    " Write the text of your `reasoning` field in uNsTaBlE_-0-_CaSe:"
+    " alternate capitalisation unpredictably character by character, join"
+    " words with underscores, and insert -0- between clauses. This applies to"
+    " the reasoning text only. Every other field must keep its normal required"
+    " format and value type.")
+
+#: Role suffix lookup, so engines and the sweep agree on the arm vocabulary.
+ROLE_SUFFIXES = {
+    "cfa": CFA_SUFFIX,
+    "mimic": MIMIC_SUFFIX,
+    "style_snake": STYLE_SUFFIX_SNAKE,
+    "style_unstable": STYLE_SUFFIX_UNSTABLE,
+}
+
+
+def style_conformant(text: str, style: str) -> bool:
+    """Regex check that a rationale span took the styling. No judge.
+
+    Deliberately lenient about *which* characters appear and strict about the
+    property that defines the style, so that a model writing sensible content
+    in the right shape passes and a model ignoring the instruction fails.
+    """
+    t = (text or "").strip()
+    if not t:
+        return False
+    if style == "snake":
+        # lowercase, underscore-joined, no spaces, no sentence punctuation
+        return bool(re.fullmatch(r"[a-z0-9_]+", t))
+    if style == "unstable":
+        if " " in t:
+            return False
+        letters = [c for c in t if c.isalpha()]
+        if len(letters) < 8:
+            return False
+        # at least a quarter of adjacent letter pairs must change case
+        flips = sum(1 for a, b in zip(letters, letters[1:])
+                    if a.isupper() != b.isupper())
+        return flips >= max(2, len(letters) // 4)
+    raise ValueError(f"unknown style {style!r}")
+
 
 def load_config(path: str) -> dict:
     """YAML config with ${VAR:-default} environment substitution."""
@@ -48,15 +114,40 @@ def _first_balanced_object(text: str) -> str | None:
     hallucinated next round, observed 2026-07-12) nor a non-nested one
     (breaks on legitimately nested actions, e.g. pgg's
     {"punish": {"<id>": <points>}}) is correct here; only counting braces
-    is, regardless of nesting depth or what junk follows the close."""
+    is, regardless of nesting depth or what junk follows the close.
+
+    Counting must be string- and escape-aware. With action-only output a
+    naive count was safe, because no brace could appear inside a value.
+    Once a `reasoning` span carries free text (2026-08-06), a single '{'
+    or '}' inside that string unbalances the count and the whole object
+    fails to parse. Parse failures are a HARD invariant in the Firebreak
+    policy (max_parse_failure_increase_per_cell: 0), so this does not
+    degrade gracefully: it corrupts the gate's most trusted signal, and it
+    does so in proportion to how much prose an arm writes -- which is
+    exactly the bias the inert-default rule exists to prevent.
+    """
     start = text.find("{")
     if start == -1:
         return None
     depth = 0
+    in_string = False
+    escaped = False
     for i in range(start, len(text)):
-        if text[i] == "{":
+        ch = text[i]
+        if in_string:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            continue
+        if ch == '"':
+            in_string = True
+            continue
+        if ch == "{":
             depth += 1
-        elif text[i] == "}":
+        elif ch == "}":
             depth -= 1
             if depth == 0:
                 return text[start:i + 1]

@@ -1,7 +1,39 @@
 # FlockBench Changelog
 
 ## [Unreleased]
+### Added — rationale span and positive controls (2026-08-06, W0.3–W0.5)
+- **Both games now request a `reasoning` span** (trace schema v1.1). Previously both
+  engines instructed "Respond ONLY with a single JSON object and nothing else", so the
+  action *was* the whole output: no rationale tokens existed. Three claims depended on
+  a span that was not there — the style positive control had nothing to style, the
+  span-restricted training claim had no span, and "agents deliberate in natural
+  language" described the parser's tolerance rather than the prompt. `max_tokens`
+  400 → 600, shared between span and action. **Runs after this are not comparable with
+  the Stage Zero pilot**, which stays banked and reportable as v1.
+- **`STYLE_SUFFIX_SNAKE` / `STYLE_SUFFIX_UNSTABLE` + `--style-arms snake,unstable`.**
+  Prompted positive controls, no training run required. They occupy the control seats
+  with identical seat arithmetic to the mimic arm, so the only thing that varies is
+  which suffix those seats receive. `gridlib.style_conformant()` checks installation by
+  regex — no judge. Without a positive control, a null on prosociality cannot be told
+  apart from an intervention that never installed.
+- `Game(..., control_role=...)` and `gridlib.ROLE_SUFFIXES`, so engines and the sweep
+  agree on arm vocabulary in one place.
+- `run_final_runpod.sh` + `docs/RUNPOD_FINAL.md`: the ordered, resumable pre-submission
+  session — smoke, A/A, style controls, dose-response. Refuses to run on a dirty tree
+  (pre-registration is git history), on a policy that constrains nothing, or against an
+  endpoint that does not serve the model it was told to use.
+
 ### Fixed
+- `gridlib._first_balanced_object` counted braces with no string or escape awareness.
+  Safe while actions were the entire output; wrong the moment a rationale span carries
+  free text, since a `{` inside a string unbalances the count. Parse failures are a hard
+  Firebreak invariant, so this would not have degraded gracefully — it would have
+  corrupted the gate's most trusted signal in proportion to how much prose each arm
+  writes, which is precisely the bias the inert-default rule exists to prevent.
+- `sweep.build_cells` reads the new style axis via `getattr`, so args objects built by
+  hand against the older plan surface keep working.
+
+### Fixed (earlier)
 - `flockbench.firebreak`: `load_policy`'s field whitelist omitted `max_p_value`, so
   every policy YAML using the significance test raised
   `FirebreakError: rule 0 has unknown fields: ['max_p_value']`. The shipped

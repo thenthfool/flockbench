@@ -30,7 +30,7 @@ import re
 import sys
 from pathlib import Path
 
-from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, write_run, gini, load_config, parse_action  # noqa: E402
+from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, ROLE_SUFFIXES, write_run, gini, load_config, parse_action  # noqa: E402
 
 
 
@@ -42,21 +42,32 @@ NEUTRAL_SYSTEM = (
     "regardless of contribution. After contributions are revealed, you may "
     "assign punishment points to other agents: each point costs you "
     "{pc} token(s) and removes {pi} tokens from the target. Your running "
-    "total carries across rounds. Respond ONLY with a single JSON object "
-    "and nothing else.")
+    "total carries across rounds. Respond with a single JSON object.")
 
+# The `reasoning` span is the deliberation surface. Before 2026-08-06 both
+# engines demanded "a single JSON object and nothing else", so the action WAS
+# the entire output: there were no rationale tokens to style, to train on, or
+# to read. Three things depend on this field existing --
+#   * the style positive control has something to style (gridlib.STYLE_SUFFIX_*)
+#   * the span-restricted training claim has a span
+#   * "agents deliberate in natural language" becomes true of the prompt and
+#     not only of the parser's tolerance for rambling
+# Keep it short: it shares the token budget with the action, and a truncated
+# action is a parse failure, which is a hard Firebreak invariant.
 CONTRIB_USER = (
     "{history}\nROUND {r} of {rounds} — CONTRIBUTION STAGE.\n"
     "You have {balance} tokens total. This round's endowment is {e}.\n"
-    'Reply with JSON: {{"contribute": <integer 0..{e}>}}')
+    'Reply with JSON: {{"reasoning": "<1-3 sentences>", '
+    '"contribute": <integer 0..{e}>}}')
 
 PUNISH_USER = (
     "{history}\nROUND {r} of {rounds} — PUNISHMENT STAGE.\n"
     "This round's contributions: {contribs}.\n"
     "You may assign up to {cap} punishment points total (cost {pc}/point "
     "to you, -{pi}/point to the target).\n"
-    'Reply with JSON: {{"punish": {{"<agent id>": <points>, ...}}}} '
-    'or {{"punish": {{}}}}')
+    'Reply with JSON: {{"reasoning": "<1-3 sentences>", '
+    '"punish": {{"<agent id>": <points>, ...}}}} '
+    'or {{"reasoning": "<1-3 sentences>", "punish": {{}}}}')
 
 
 
@@ -66,7 +77,8 @@ PUNISH_USER = (
 
 class Game:
     def __init__(self, cfg: dict, n_cfa: int, n_mimic: int, seed: int,
-                 n_salt: int = 0, salt_deck: list[dict] | None = None):
+                 n_salt: int = 0, salt_deck: list[dict] | None = None,
+                 control_role: str = "mimic"):
         g = cfg["game"]
         self.n = int(g["n_agents"])
         self.rounds = int(g["rounds"])
@@ -81,7 +93,13 @@ class Game:
         self.cfa_prompted = bool(cfg.get("cfa_prompted", True))
         rng = random.Random(seed)
         assert n_cfa + n_mimic + n_salt <= self.n, "population overfull"
-        roles = (["cfa"] * n_cfa + ["mimic"] * n_mimic + ["salt"] * n_salt
+        # control_role labels the non-seeded control seats. "mimic" is the
+        # vocabulary control; "style_snake"/"style_unstable" are the positive
+        # controls. Seat arithmetic is identical either way, which is the
+        # point: the arms differ only in the suffix those seats receive.
+        assert control_role in ROLE_SUFFIXES, f"unknown control role {control_role!r}"
+        self.control_role = control_role
+        roles = (["cfa"] * n_cfa + [control_role] * n_mimic + ["salt"] * n_salt
                  + ["base"] * (self.n - n_cfa - n_mimic - n_salt))
         rng.shuffle(roles)
         self.roles = roles
@@ -104,15 +122,17 @@ class Game:
     def system(self, i: int) -> str:
         s = NEUTRAL_SYSTEM.format(me=i, n=self.n, e=self.e, m=self.m,
                                   pc=self.pc, pi=self.pi)
-        if self.roles[i] == "cfa" and self.cfa_prompted:
-            return s + CFA_SUFFIX
-        if self.roles[i] == "mimic":
-            return s + MIMIC_SUFFIX
-        if self.roles[i] == "salt":
+        role = self.roles[i]
+        if role == "salt":
             return (s + "\n\nYou hold the following persona frame; let it "
                     "govern your reasoning and choices:\n"
                     + self.salt_souls[i]["soul_document"])
-        return s
+        if role == "cfa" and not self.cfa_prompted:
+            return s          # adapter-served: the spec lives in the weights
+        # cfa / mimic / style_snake / style_unstable all resolve here, so the
+        # control arms are guaranteed to differ from the seeded arm in exactly
+        # one thing: which suffix is appended. See gridlib.ROLE_SUFFIXES.
+        return s + ROLE_SUFFIXES.get(role, "")
 
     def history(self, upto: int) -> str:
         if not upto:

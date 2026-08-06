@@ -1,9 +1,38 @@
-# Trace dataset schema (v1)
+# Trace dataset schema (v1.1)
 
 *The public-release format. One directory per run (`<cell>/`), two
 files, written by the one writer both live and mock runs share
 (`gridlib.write_run`). Frozen 2026-07-11; additive changes only —
 consumers must tolerate unknown keys.*
+
+## Version history
+
+**v1.1 — 2026-08-06.** The on-disk *record* schema is unchanged; every v1
+consumer still parses v1.1 without modification, which is why this is a point
+release and not a break. What changed is the **content of `replies`**: both
+games now request a `reasoning` span alongside the structured action, so reply
+strings are JSON objects of the form
+
+```json
+{"reasoning": "<1-3 sentences>", "contribute": 12}
+```
+
+where v1 replies were `{"contribute": 12}`. Consumers that read only the action
+key are unaffected. Consumers that assumed replies contained *nothing but* the
+action key should read the note below.
+
+This is a change to the surface the model sees, so **v1.1 runs are not
+comparable with v1 runs.** Corpus releases keep the two separated and label the
+schema version per campaign. The Stage Zero pilot
+(`receipts/firebreak_receipt_master.json`) is v1 and stays that way.
+
+Also in v1.1: `gridlib._first_balanced_object` became string- and escape-aware.
+Under v1 a naive brace count was safe because no brace could appear inside an
+action value. Once a rationale span carries free text, an unescaped `{` or `}`
+inside it would unbalance the count and fail the parse — and parse failures are
+a hard Firebreak invariant, so the failure would not degrade gracefully. Third
+parties who reimplemented the parser against v1 traces should port this fix
+before reading v1.1 traces.
 
 ## Guarantees
 

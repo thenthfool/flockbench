@@ -3,4 +3,14 @@ __pycache__/
 *.pyc
 .DS_Store
 *.egg-info/
-runpod*
+
+# Deployment credentials. Anchored to the repo root and named explicitly: the
+# earlier bare `runpod*` matched at every level, and because git's ignore
+# matching is case-insensitive on this checkout it silently swallowed
+# docs/RUNPOD_FINAL.md. A credentials rule that also hides documentation is
+# worse than no rule, because you only notice what it hid by accident.
+/runpod
+/runpod.pub
+*.pem
+id_rsa*
+id_ed25519*

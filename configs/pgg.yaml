@@ -20,5 +20,5 @@ game:                         # Herrmann-shaped PGG-with-punishment
   punish_cap: 10
 
 temperature: 0.7
-max_tokens: 400
+max_tokens: 600          # shared by reasoning span + action; see W0.3/W0.4
 concurrency: 8
