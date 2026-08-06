@@ -144,6 +144,29 @@ it is correct in both directions. Replacing the threshold with a proper one-side
 non-inferiority test on the standard error is `SPEC_REMAINING_WORK.md` W1.8; it
 would make the margin an inference rather than a cutoff.
 
+## Result 4 — the same pilot data, re-decided
+
+Campaign directories can be reconstructed from the receipt's `pairwise` block and fed
+back through the real `flockbench.firebreak` CLI, so this is the production code path,
+not a reimplementation of it:
+
+| policy | decision | violations |
+|---|---|---|
+| `pilot-20260801` | **rollback** | mean below 0; win rate 0.433 < 0.500; regression 0.533 > 0.250; slope regression 0.300 > 0.250 |
+| `v3-noninferiority` | **promote** | none |
+
+Same 30 cells, same code, opposite verdicts. The paired *t* is −1.25 (*p* ≈ 0.22) and
+the 95% interval straddles zero, so the arms are indistinguishable; of the two verdicts
+the second is the defensible one. The first was produced by thresholds that, as Result 1
+shows, would have said the same thing about a clone of the baseline.
+
+This is the side-by-side comparison `SPEC_REMAINING_WORK.md` W0.6 asks for. Note one
+deviation from W0.6's sketch: it proposes keeping `max_regression_rate` at a calibrated
+value alongside the significance test. We drop the overlap rules entirely instead. A
+regression-rate bound cannot be calibrated to a usable operating point, because the
+quantity it bounds converges to 0.5 under the null regardless of threshold — tuning it
+moves the false-rejection rate around without ever making it a test.
+
 ## What this changes
 
 1. A promotion gate must ship with a **measured** false-rejection rate. Two of
