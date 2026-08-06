@@ -30,7 +30,7 @@ import re
 import sys
 from pathlib import Path
 
-from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, ROLE_SUFFIXES, write_run, gini, load_config, parse_action  # noqa: E402
+from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, ROLE_SUFFIXES, make_asker, write_run, gini, load_config, parse_action  # noqa: E402
 
 
 
@@ -265,25 +265,8 @@ class Game:
 # ------------------------------------------------------------ live endpoint
 
 
-async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
-    from openai import AsyncOpenAI  # lazy: selftest needs no SDK
-    ep = cfg["endpoint"]
-    client = AsyncOpenAI(base_url=ep["base_url"], api_key=ep.get("api_key", "EMPTY"))
-    models = cfg["agents"]  # role -> model string (lora adapter name for cfa)
-    sem = asyncio.Semaphore(int(cfg.get("concurrency", 8)))
-
-    async def ask(i: int, system: str, user: str) -> str:
-        async with sem:
-            resp = await client.chat.completions.create(
-                model=models.get(game.roles[i], models["base"]),
-                messages=[{"role": "system", "content": system},
-                          {"role": "user", "content": user}],
-                temperature=float(cfg.get("temperature", 0.7)),
-                max_tokens=int(cfg.get("max_tokens", 400)),
-                seed=game.seed * 1000 + i,
-            )
-            return resp.choices[0].message.content or ""
-
+async def run_live(cfg: dict, game: Game, out_dir) -> dict:
+    ask = make_asker(cfg, game)
     for r in range(game.rounds):
         await game.play_round(r, ask)
     return write_run(game, out_dir)

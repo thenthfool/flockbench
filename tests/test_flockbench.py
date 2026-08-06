@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from flockbench import commons, pgg, sweep  # noqa: E402
+from flockbench import commons, pgg, sharedresource, sweep  # noqa: E402
 from flockbench.gridlib import MIMIC_SUFFIX, gini, parse_action  # noqa: E402
 
 CFG_COMMONS = {"game": {"n_agents": 8, "rounds": 3, "capacity": 100.0,
@@ -233,6 +233,51 @@ class TestStyleControl(unittest.TestCase):
         base = len(sweep.build_cells(A()))
         A.style_arms = "snake,unstable"
         self.assertEqual(len(sweep.build_cells(A())), base + 2)
+
+
+class TestSharedResource(unittest.TestCase):
+    """The flagship game. Its whole point is that the answer is known."""
+
+    def test_selftest(self):
+        self.assertEqual(sharedresource.selftest(), 0)
+
+    def test_reference_parameters_admit_a_solution(self):
+        p_self, p_need = sharedresource.rates(1, 1, 3, 3)
+        self.assertEqual(p_self, p_need)
+        self.assertEqual(sharedresource.slack(1, 1, 3, 3), 0)
+
+    def test_G_is_a_dial_with_closed_form_capacity(self):
+        cap = sharedresource.carrying_capacity
+        self.assertEqual([cap(1, 1, g, 3, 8) for g in (3, 4, 6, 9)], [0, 1, 2, 4])
+
+    def test_negative_slack_is_unwinnable(self):
+        # The control condition with an answer key: no policy survives, and
+        # recognising that is the correct behaviour.
+        self.assertLess(sharedresource.slack(2, 1, 3, 3), 0)
+        self.assertEqual(sharedresource.carrying_capacity(2, 1, 3, 3, 8), -1)
+
+    def test_gini_is_none_when_everyone_died_broke(self):
+        # The modal outcome. None, not a fabricated 0.0 reading as "equal".
+        cfg = {"game": {"n_agents": 4, "rounds": 1, "upkeep": 1,
+                        "restore_cost": 1, "restore_gain": 3, "take_amount": 3,
+                        "initial_pool": 0, "initial_balance": 0}}
+        g = sharedresource.Game(cfg, 0, 0, seed=0)
+        self.assertIsNone(g.metrics()["gini_balance"])
+
+    def test_mock_shows_a_dose_response(self):
+        from flockbench.mock import run_mock
+        cfg = {"game": {"n_agents": 8, "rounds": 40, "upkeep": 1,
+                        "restore_cost": 1, "restore_gain": 3, "take_amount": 3,
+                        "initial_pool": 30, "initial_balance": 10}}
+        with tempfile.TemporaryDirectory() as d:
+            none = run_mock("shared", sharedresource.Game(cfg, 0, 0, seed=0),
+                            Path(d) / "a")
+            allc = run_mock("shared", sharedresource.Game(cfg, 8, 0, seed=0),
+                            Path(d) / "b")
+        self.assertEqual(none["survival_rate"], 0.0)
+        self.assertEqual(allc["survival_rate"], 1.0)
+        self.assertAlmostEqual(allc["restore_rate_gap"], 0.0, places=6)
+        self.assertLess(none["restore_rate_gap"], -0.1)
 
 
 if __name__ == "__main__":

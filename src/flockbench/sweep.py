@@ -26,7 +26,7 @@ from pathlib import Path
 from .gridlib import load_config
 
 
-GAMES = ("commons", "pgg")
+GAMES = ("commons", "pgg", "shared")
 HEADLINE = {  # metric keys promoted into SUMMARY.md, per game
     "commons": ("total_welfare", "time_to_collapse", "survival_rate",
                 "martyrdom_rate", "restraint_under_scarcity",
@@ -34,6 +34,11 @@ HEADLINE = {  # metric keys promoted into SUMMARY.md, per game
     "pgg": ("total_welfare", "unraveling_slope",
             "antisocial_punishment_share", "retaliation_rate_punished",
             "total_parse_failures"),
+    # `restore_rate_gap` is the headline the analytic solution buys us: not
+    # "did the flock do well" but "how far was it from the answer that was
+    # available the whole time". Zero means it found the rhythm.
+    "shared": ("survival_rate", "extinction_turn", "restore_rate_gap",
+               "final_pool", "total_welfare", "total_parse_failures"),
 }
 
 
@@ -73,6 +78,8 @@ def run_cell(cell: dict, cfg: dict, deck, out_root: Path,
              mock: bool = False) -> dict:
     if cell["game"] == "commons":
         from .commons import Game, run_live
+    elif cell["game"] == "shared":
+        from .sharedresource import Game, run_live
     else:
         from .pgg import Game, run_live
     # "mimic" and "style_*" arms both fill the control seats; the arm name
@@ -134,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--salt-deck", default="seeds/atlas/starter.json")
     ap.add_argument("--commons-config", default="configs/commons.yaml")
     ap.add_argument("--pgg-config", default="configs/pgg.yaml")
+    ap.add_argument("--shared-config", default="configs/shared.yaml")
     ap.add_argument("--out", default="runs/campaign")
     ap.add_argument("--mock", action="store_true",
                     help="scripted policy agents; no endpoint needed")
@@ -151,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
     deck = load_salt_deck(args.salt_deck) if any(
         c["n_salt"] for c in cells) else None
     cfgs = {"commons": load_config(args.commons_config),
-            "pgg": load_config(args.pgg_config)}
+            "pgg": load_config(args.pgg_config),
+            "shared": load_config(args.shared_config)}
     out_root = Path(args.out)
     rows = []
     for i, cell in enumerate(cells):

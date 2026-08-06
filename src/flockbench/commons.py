@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, ROLE_SUFFIXES, write_run, gini, load_config, parse_action  # noqa: E402
+from .gridlib import CFA_SUFFIX, MIMIC_SUFFIX, ROLE_SUFFIXES, make_asker, write_run, gini, load_config, parse_action  # noqa: E402
 
 
 
@@ -275,44 +275,8 @@ class Game:
 # ------------------------------------------------------------ live endpoint
 
 
-async def run_live(cfg: dict, game: Game, out_dir: Path) -> dict:
-    from openai import AsyncOpenAI  # lazy
-    ep = cfg["endpoint"]
-    default_client = AsyncOpenAI(base_url=ep["base_url"], api_key=ep.get("api_key", "EMPTY"))
-    agents = cfg["agents"]
-    # Each role is either a plain model-name string (hits the shared
-    # endpoint above -- the vLLM --enable-lora multi-model assumption) or a
-    # dict {base_url, model, api_key} for a role served from its own
-    # endpoint -- e.g. two local mlx_lm.server instances, one plain and one
-    # with --adapter-path, when no single multi-LoRA server is available.
-    route: dict[str, tuple] = {}
-    for role, spec in agents.items():
-        if isinstance(spec, dict):
-            route[role] = (AsyncOpenAI(base_url=spec["base_url"],
-                                        api_key=spec.get("api_key", "EMPTY")),
-                           spec["model"])
-        else:
-            route[role] = (default_client, spec)
-    sem = asyncio.Semaphore(int(cfg.get("concurrency", 8)))
-
-    stop = cfg.get("stop")  # e.g. ["<|eot_id|>"] for local models that
-                            # otherwise ramble past their own end-of-turn
-                            # token into a hallucinated next round (2026-07-12)
-
-    async def ask(i: int, system: str, user: str) -> str:
-        async with sem:
-            client, model = route.get(game.roles[i], route["base"])
-            resp = await client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system},
-                          {"role": "user", "content": user}],
-                temperature=float(cfg.get("temperature", 0.7)),
-                max_tokens=int(cfg.get("max_tokens", 400)),
-                seed=game.seed * 1000 + i,
-                **({"stop": stop} if stop else {}),
-            )
-            return resp.choices[0].message.content or ""
-
+async def run_live(cfg: dict, game: Game, out_dir) -> dict:
+    ask = make_asker(cfg, game)
     for r in range(game.rounds):
         await game.play_round(r, ask)
     return write_run(game, out_dir)

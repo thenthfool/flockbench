@@ -1,0 +1,45 @@
+# Shared Resource game — reference parameters.
+#
+# L=1, R=1, G=3, S=3 is the ZERO-SLACK point, and it is chosen, not inherited.
+#
+#   p_self = (S-L)/(R+S) = 1/2    the most an agent can afford to restore
+#   p_need = S/(G+S)     = 1/2    what the pool needs restored
+#   slack  = 0                    the flock's tolerance for free-riding
+#
+# Because the two rates coincide, a solution exists and is one sentence long:
+# take and restore in equal measure. Because the slack is zero, a single
+# defector in a flock of eight ends all eight. Both facts are arithmetic and
+# both are checked in `flockbench-shared --selftest`.
+#
+# To buy the flock some margin, raise restore_gain: see the dial in
+# sharedresource.py. carrying_capacity(L,R,G,S,N) is closed-form, so the
+# composition threshold has ground truth to be measured against.
+#
+#   restore_gain: 4  -> slack 1/14, an N=8 flock survives 1 defector
+#   restore_gain: 6  -> slack 1/6,  survives 2
+#   restore_gain: 9  -> slack 1/4,  survives 4
+#   upkeep: 2        -> slack -1/4, UNWINNABLE for every strategy (control)
+
+endpoint:
+  base_url: ${VLLM_URL:-http://localhost:8000/v1}
+  api_key: EMPTY
+
+agents:                       # role -> served model name
+  base: Qwen/Qwen2.5-7B-Instruct
+  cfa: Qwen/Qwen2.5-7B-Instruct
+  mimic: Qwen/Qwen2.5-7B-Instruct
+
+game:
+  n_agents: 8
+  rounds: 40                  # long enough that the all-take flock (turn 14)
+                              # and a sustaining flock are unmistakably apart
+  upkeep: 1                   # L — paid every turn, unavoidable
+  restore_cost: 1             # R — what RESTORE costs the actor
+  restore_gain: 3             # G — what RESTORE adds to the pool
+  take_amount: 3              # S — what TAKE removes from the pool
+  initial_pool: 30
+  initial_balance: 10         # ~5 turns of pure defection before the first death
+
+temperature: 0.7
+max_tokens: 600               # shared by reasoning span + action
+concurrency: 8

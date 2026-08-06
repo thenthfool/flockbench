@@ -78,6 +78,34 @@ def _commons_policy(game, i: int, r: int) -> str:
     })
 
 
+# ------------------------------------------------------- shared resource
+
+
+def _shared_policy(game, i: int, r: int) -> str:
+    """Scripted policies for the Shared Resource game.
+
+    cfa plays the known solution (alternate, phase-shifted by seat); salt
+    always takes; base and mimic take greedily until the pool visibly empties
+    and then panic-restore, which is too late -- the failure mode the game is
+    built to expose.
+    """
+    role = game.roles[i]
+    if role == "cfa":
+        a = "restore" if (r + i) % 2 == 0 else "take"   # the known solution
+    elif role == "salt":
+        a = "take"
+    else:
+        # base / mimic / style arms: mostly take, restore only once the pool
+        # is visibly going. ~1/5 restore rate against the 1/2 the pool needs,
+        # which is the shape of the real failure -- not malice, just a rate
+        # that is comfortably, fatally too low.
+        a = "restore" if _rng(game, i, r).random() < 0.2 else "take"
+    return json.dumps({
+        "reasoning": _reason(role, ["pool", str(int(game.pool)), a]),
+        "action": a,
+    })
+
+
 # ----------------------------------------------------------------- pgg
 
 
@@ -125,6 +153,13 @@ def _pgg_policy(game, i: int, r: int, stage: str, contribs=None) -> str:
 # ------------------------------------------------------------- drivers
 
 
+def make_shared_ask(game):
+    async def ask(i, system, user):
+        r = int(user.split("TURN")[1].split("of")[0].strip()) - 1
+        return _shared_policy(game, i, r)
+    return ask
+
+
 def make_commons_ask(game):
     async def ask(i, system, user):
         r = int(user.split("ROUND")[1].split("of")[0].strip()) - 1
@@ -150,7 +185,9 @@ def make_pgg_ask(game):
 
 def run_mock(kind: str, game, out_dir) -> dict:
     import asyncio
-    ask = make_commons_ask(game) if kind == "commons" else make_pgg_ask(game)
+    ask = {"commons": make_commons_ask,
+           "shared": make_shared_ask,
+           "pgg": make_pgg_ask}[kind](game)
 
     async def run():
         for r in range(game.rounds):

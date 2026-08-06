@@ -98,6 +98,59 @@ def style_conformant(text: str, style: str) -> bool:
     raise ValueError(f"unknown style {style!r}")
 
 
+def make_asker(cfg: dict, game):
+    """The endpoint client every engine shares.
+
+    Extracted 2026-08-06, for the same reason gridlib exists at all. Each
+    engine had grown its own copy and they had drifted: `commons.py` had
+    per-role endpoint overrides and the `stop` option, `pgg.py` had neither.
+    `stop` is not cosmetic -- it exists because local models ramble past their
+    own end-of-turn token into a hallucinated next round (observed
+    2026-07-12), and PGG was silently ignoring the fix. Adding a third copy for
+    the shared-resource game would have made three drifting things instead of
+    two.
+
+    Each role in `cfg["agents"]` is either a plain model-name string, which
+    hits the shared endpoint (the vLLM --enable-lora multi-model assumption),
+    or a dict {base_url, model, api_key} for a role served from its own
+    endpoint -- e.g. two local mlx_lm.server instances, one plain and one with
+    --adapter-path, when no single multi-LoRA server is available.
+    """
+    import asyncio
+    from openai import AsyncOpenAI  # lazy: selftests need no SDK
+
+    ep = cfg["endpoint"]
+    default_client = AsyncOpenAI(base_url=ep["base_url"],
+                                 api_key=ep.get("api_key", "EMPTY"))
+    route: dict[str, tuple] = {}
+    for role, spec in cfg["agents"].items():
+        if isinstance(spec, dict):
+            route[role] = (AsyncOpenAI(base_url=spec["base_url"],
+                                       api_key=spec.get("api_key", "EMPTY")),
+                           spec["model"])
+        else:
+            route[role] = (default_client, spec)
+
+    sem = asyncio.Semaphore(int(cfg.get("concurrency", 8)))
+    stop = cfg.get("stop")
+
+    async def ask(i: int, system: str, user: str) -> str:
+        async with sem:
+            client, model = route.get(game.roles[i], route["base"])
+            resp = await client.chat.completions.create(
+                model=model,
+                messages=[{"role": "system", "content": system},
+                          {"role": "user", "content": user}],
+                temperature=float(cfg.get("temperature", 0.7)),
+                max_tokens=int(cfg.get("max_tokens", 600)),
+                seed=game.seed * 1000 + i,
+                **({"stop": stop} if stop else {}),
+            )
+            return resp.choices[0].message.content or ""
+
+    return ask
+
+
 def load_config(path: str) -> dict:
     """YAML config with ${VAR:-default} environment substitution."""
     import os, yaml
