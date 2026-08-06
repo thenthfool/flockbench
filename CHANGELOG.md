@@ -32,6 +32,13 @@
   configs differ only in the `cfa` role mapping and that the endpoint actually serves
   the adapter — otherwise the candidate arm is a second baseline and the A/A is
   vacuous.
+- `run_style_detection.sh`: the detection half of calibration, bridging
+  `continuous_judge`'s style adapters into a paired flockbench campaign. The two ends
+  of the ladder carry opposite pre-committed predictions — `snake_case` should be
+  promoted (placebo: a changed model that is game-inert), `uNsTaBlE_-0-_CaSe` should be
+  rolled back (detection: a candidate broken on purpose) — and the script asserts them,
+  so an unexpected verdict halts rather than being absorbed. Preflights refuse to spend
+  game compute unless the style receipt shows the adapter actually installed.
 
 ### Changed
 - `flockbench.firebreak`: Added `max_p_value` to `MetricRule` and a simple one-sided binomial test to ensure win rates are statistically significant.
