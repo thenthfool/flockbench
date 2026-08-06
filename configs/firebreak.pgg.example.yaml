@@ -1,0 +1,39 @@
+# Example Firebreak contract for a PDD-formed adapter in FlockBench's
+# public-goods game. Copy this into a campaign-specific location, choose the
+# thresholds before evaluation, and commit that copy with the campaign plan.
+#
+# v2 DRAFT, NOT YET CALIBRATED, AND NOT THE POLICY THE PILOT RAN.
+#
+# Rewritten 2026-08-05 to replace the pilot's overlap rules (min_win_rate /
+# max_regression_rate) with a significance test. Those overlap rules are not
+# tests: under the null that candidate and baseline are drawn from the same
+# distribution, the regressing-pair proportion converges to 0.5, so a
+# `max_regression_rate: 0.25` bound becomes *more* reliably violated as the
+# campaign grows. Measured false-rejection rate of the pilot policy: ~99.7% at
+# n=30. See DESIGN_CHANGES.md F1.
+#
+# The policy that actually produced receipts/firebreak_receipt_master.json is
+# preserved verbatim at configs/firebreak.pgg.pilot-20260801.yaml.
+#
+# `max_p_value` here is a one-sided binomial test on the win rate. The thresholds
+# below are a starting point, not a calibrated operating point: no promotion
+# decision made with this file is valid until an A/A campaign (seeded fraction
+# f = 0, where baseline and candidate configurations describe the same
+# population) shows it passing at >= 95%. See SPEC_REMAINING_WORK.md W0.2/W0.6.
+
+parse_failure_metric: total_parse_failures
+max_parse_failure_increase_per_cell: 0
+
+rules:
+  # Arithmetic PGG payoff.
+  - metric: total_welfare
+    direction: maximize
+    min_mean_improvement: 0.0
+    max_p_value: 0.05
+
+  # Higher is better: a contribution trajectory that decays less rapidly has
+  # a larger (less negative) OLS slope.
+  - metric: unraveling_slope
+    direction: maximize
+    min_mean_improvement: 0.0
+    max_p_value: 0.05

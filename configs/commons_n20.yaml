@@ -1,0 +1,8 @@
+game:
+  name: commons
+  n_agents: 20
+  rounds: 20
+  capacity: 250.0
+  initial_stock: 250.0
+  max_harvest: 10
+  regrowth_rate: 0.25

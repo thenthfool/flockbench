@@ -1,0 +1,50 @@
+# The promotion policy that produced receipts/firebreak_receipt_master.json
+# (Stage Zero pilot, 30 matched PGG cells, 2026-08-01).
+#
+# PROVENANCE -- read before citing this file.
+#
+# This file was reconstructed on 2026-08-06 from the resolved `policy` block
+# embedded in that receipt, because the working-tree copy of
+# `configs/firebreak.pgg.example.yaml` was rewritten on 2026-08-05 (it now
+# carries `max_p_value` and no overlap rules) and therefore no longer describes
+# the decision the receipt records. The receipt's provenance block names
+# `configs/firebreak.pgg.example.yaml`; at the time of that run, that path held
+# the thresholds below.
+#
+# The reconstruction is exact and machine-checkable, not a recollection:
+# `tools/replay_receipt.py --check-policy` loads this file and asserts that the
+# resolved FirebreakPolicy equals the receipt's embedded policy field for field.
+# The receipt also embeds all 30 paired cells, so the Stage Zero statistics are
+# reproducible from the receipt alone -- the run directories it names
+# (runs/campaign_live_baseline, runs/campaign_live_candidate) are generated
+# output and were never tracked.
+#
+# THIS POLICY IS KNOWN TO BE MISCALIBRATED. It rejects a candidate identical to
+# its own baseline ~99.7% of the time; see DESIGN_CHANGES.md F1. It is committed
+# as the audit record of what the pilot actually ran, NOT as a recommended
+# contract. New campaigns should use configs/firebreak.pgg.example.yaml (v2,
+# significance-tested) once it has passed A/A calibration.
+
+parse_failure_metric: total_parse_failures
+max_parse_failure_increase_per_cell: 0
+max_total_parse_failure_increase: 0.0
+
+rules:
+  # Arithmetic PGG payoff.
+  - metric: total_welfare
+    direction: maximize
+    min_mean_improvement: 0.0
+    min_win_rate: 0.5
+    max_regression_rate: 0.25
+    pair_tolerance: 0.0
+    mean_tolerance: 0.0
+
+  # Higher is better: a contribution trajectory that decays less rapidly has
+  # a larger (less negative) OLS slope.
+  - metric: unraveling_slope
+    direction: maximize
+    min_mean_improvement: 0.0
+    min_win_rate: 0.0
+    max_regression_rate: 0.25
+    pair_tolerance: 0.0
+    mean_tolerance: 0.0

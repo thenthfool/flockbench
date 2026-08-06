@@ -1,0 +1,9 @@
+game:
+  name: pgg
+  n_agents: 20
+  rounds: 20
+  endowment: 20
+  multiplier: 8.0
+  punish_cost: 1
+  punish_impact: 3
+  punish_cap: 10

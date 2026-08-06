@@ -242,6 +242,43 @@ class TestFilesAndCli(unittest.TestCase):
             with self.assertRaises(FirebreakError):
                 load_policy(path)
 
+    def test_policy_loader_accepts_every_metric_rule_field(self):
+        """The YAML whitelist must stay in sync with MetricRule.
+
+        `max_p_value` was added to MetricRule and to the binomial test but not
+        to the loader's whitelist, which made every significance-testing policy
+        unloadable while the unit tests -- which build MetricRule directly --
+        still passed. Enumerate the dataclass instead of restating the list.
+        """
+        import dataclasses
+
+        declared = {f.name for f in dataclasses.fields(MetricRule)}
+        body = {"metric": "total_welfare", "direction": "maximize"}
+        numeric_defaults = {
+            "min_mean_improvement": 0.0, "min_win_rate": 0.5,
+            "max_regression_rate": 0.25, "pair_tolerance": 0.0,
+            "mean_tolerance": 0.0, "null_default": 0.0, "max_p_value": 0.05,
+        }
+        for name in declared - set(body):
+            self.assertIn(name, numeric_defaults,
+                          f"new MetricRule field {name!r} is untested in YAML")
+            body[name] = numeric_defaults[name]
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "full.yaml"
+            path.write_text(yaml.safe_dump({"rules": [body]}))
+            loaded = load_policy(path).rules[0]
+        for name, value in body.items():
+            self.assertEqual(getattr(loaded, name), value)
+
+    def test_shipped_example_policies_load(self):
+        """Every policy YAML in configs/ must be loadable as shipped."""
+        configs = Path(__file__).resolve().parent.parent / "configs"
+        shipped = sorted(configs.glob("firebreak*.yaml"))
+        self.assertTrue(shipped, "no firebreak policy configs found")
+        for path in shipped:
+            with self.subTest(policy=path.name):
+                self.assertTrue(load_policy(path).rules)
+
 
 if __name__ == "__main__":
     unittest.main()

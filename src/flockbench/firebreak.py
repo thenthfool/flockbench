@@ -427,7 +427,8 @@ def load_policy(path: str | Path) -> FirebreakPolicy:
         raise FirebreakError("firebreak policy needs a 'rules' list")
     allowed_rule_fields = {
         "metric", "direction", "min_mean_improvement", "min_win_rate",
-        "max_regression_rate", "pair_tolerance", "mean_tolerance", "null_default"
+        "max_regression_rate", "pair_tolerance", "mean_tolerance", "null_default",
+        "max_p_value",
     }
     rules: list[MetricRule] = []
     for index, item in enumerate(raw_rules):

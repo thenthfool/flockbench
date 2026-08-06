@@ -42,13 +42,13 @@ sustainable — for every strategy regardless of composition.
 
 ![Commons Harvest: three real model policies (base, mimic, a LoRA-adapted seed) all still overshoot the sustainable ceiling and collapse, at different rates, against a reference restrained policy that sustains indefinitely](docs/images/flockbench_e2e_comparison.png)
 
-*From an exploratory local run (2026-07-13): base and mimic defect
-identically and collapse by round ~6; a LoRA-seeded population lasts
-longer (collapse ~round 9, higher welfare) but still overshoots the
-sustainable ceiling. The dotted reference line is a scripted, genuinely
-restrained policy — never tested against a real model here — showing
-the ceiling this environment can actually support. Illustrative, not a
-validated result: one seed, one small local adapter.*
+*From the end-to-end live run (2026-07-14), after the ChatML template fix: the
+LoRA-adapted cfa8 agents delay collapse to round 9 with zero parse failures and
+double their restraint under scarcity (0.0690 vs 0.0341), while the random SFT
+control collapses in round 7. This is one seed and one adapter — enough to show
+the pipeline runs end to end and the adapter is doing something, not enough to
+estimate an effect. Powering that contrast is what the dose-response campaign is
+for.*
 
 **A cautionary companion result, same day, different adapter:**
 

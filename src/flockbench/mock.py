@@ -59,7 +59,16 @@ def _commons_policy(game, i: int, r: int) -> str:
 
 
 def _pgg_policy(game, i: int, r: int, stage: str, contribs=None) -> str:
+    import os
     role = game.roles[i]
+    # Mock-only A/A switch: collapse the cfa role onto base so the "candidate"
+    # arm is behaviourally identical to baseline, letting the gate's
+    # false-rejection rate be exercised offline (runs/aa_campaign_f0_mock).
+    # Deliberately confined to mock.py -- it must never be reachable from a
+    # scored live run, where the A/A is constructed instead by sweeping f=0
+    # (see run_aa_calibration.sh), not by rewriting roles.
+    if role == "cfa" and os.environ.get("MOCK_CFA_IS_BASE") == "1":
+        role = "base"
     rng = _rng(game, i, r + (1000 if stage == "punish" else 0))
     e = game.e
     if stage == "contribute":

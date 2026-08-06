@@ -1,0 +1,580 @@
+{
+  "accepted": false,
+  "decision": "rollback",
+  "n_pairs": 30,
+  "pairwise": [
+    {
+      "key": "pgg/f1_seeded_salt0_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3060.2,
+          "candidate": 3465.4
+        },
+        "unraveling_slope": {
+          "baseline": -0.0003,
+          "candidate": 0.0087
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt0_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3108.2,
+          "candidate": 2887.4
+        },
+        "unraveling_slope": {
+          "baseline": 0.0845,
+          "candidate": 0.1424
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt0_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 5281.2,
+          "candidate": 2579.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.0239,
+          "candidate": 0.2223
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt0_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4087.0,
+          "candidate": 4050.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1339,
+          "candidate": 0.1335
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt0_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4898.0,
+          "candidate": 5380.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1118,
+          "candidate": 0.3177
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt3_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4461.2,
+          "candidate": 4549.6
+        },
+        "unraveling_slope": {
+          "baseline": 0.3209,
+          "candidate": 0.4833
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt3_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 1561.0,
+          "candidate": 2943.4
+        },
+        "unraveling_slope": {
+          "baseline": 0.0693,
+          "candidate": 0.5039
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt3_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3161.2,
+          "candidate": 2916.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1744,
+          "candidate": 0.131
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt3_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": -132.6,
+          "candidate": -77.2
+        },
+        "unraveling_slope": {
+          "baseline": -0.0367,
+          "candidate": -0.0346
+        }
+      }
+    },
+    {
+      "key": "pgg/f1_seeded_salt3_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 1480.6,
+          "candidate": 571.6
+        },
+        "unraveling_slope": {
+          "baseline": 0.1563,
+          "candidate": 0.2609
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt0_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3060.2,
+          "candidate": 3246.4
+        },
+        "unraveling_slope": {
+          "baseline": -0.0003,
+          "candidate": 0.0028
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt0_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 5890.6,
+          "candidate": 3669.6
+        },
+        "unraveling_slope": {
+          "baseline": 0.0918,
+          "candidate": 0.1417
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt0_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 2421.0,
+          "candidate": 2394.4
+        },
+        "unraveling_slope": {
+          "baseline": 0.229,
+          "candidate": 0.2293
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt0_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4184.0,
+          "candidate": 4291.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1194,
+          "candidate": 0.0606
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt0_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4933.0,
+          "candidate": 6445.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.0268,
+          "candidate": 0.1903
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt3_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 5199.4,
+          "candidate": 4834.8
+        },
+        "unraveling_slope": {
+          "baseline": 0.2856,
+          "candidate": 0.2607
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt3_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3558.4,
+          "candidate": 1592.2
+        },
+        "unraveling_slope": {
+          "baseline": 0.153,
+          "candidate": 0.0742
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt3_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3109.0,
+          "candidate": 3296.6
+        },
+        "unraveling_slope": {
+          "baseline": 0.1439,
+          "candidate": 0.1693
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt3_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 177.4,
+          "candidate": 166.4
+        },
+        "unraveling_slope": {
+          "baseline": 0.0593,
+          "candidate": 0.0491
+        }
+      }
+    },
+    {
+      "key": "pgg/f2_seeded_salt3_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3029.2,
+          "candidate": 1457.2
+        },
+        "unraveling_slope": {
+          "baseline": 0.3047,
+          "candidate": 0.1199
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt0_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3060.2,
+          "candidate": 3060.2
+        },
+        "unraveling_slope": {
+          "baseline": -0.0003,
+          "candidate": -0.0003
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt0_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 5890.6,
+          "candidate": 2585.6
+        },
+        "unraveling_slope": {
+          "baseline": 0.0918,
+          "candidate": 0.1517
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt0_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 2936.2,
+          "candidate": 5281.2
+        },
+        "unraveling_slope": {
+          "baseline": 0.2309,
+          "candidate": 0.0239
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt0_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4044.0,
+          "candidate": 3904.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1325,
+          "candidate": 0.1316
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt0_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 4933.0,
+          "candidate": 4813.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.0268,
+          "candidate": 0.0287
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt3_s0",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3804.0,
+          "candidate": 4043.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.2344,
+          "candidate": 0.4779
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt3_s1",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3185.2,
+          "candidate": 1912.4
+        },
+        "unraveling_slope": {
+          "baseline": 0.0942,
+          "candidate": 0.0957
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt3_s2",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 3699.2,
+          "candidate": 3894.8
+        },
+        "unraveling_slope": {
+          "baseline": 0.4387,
+          "candidate": 0.4622
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt3_s3",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 1755.0,
+          "candidate": 1823.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.0993,
+          "candidate": 0.0993
+        }
+      }
+    },
+    {
+      "key": "pgg/f3_seeded_salt3_s4",
+      "metrics": {
+        "total_parse_failures": {
+          "baseline": 0.0,
+          "candidate": 0.0
+        },
+        "total_welfare": {
+          "baseline": 1042.4,
+          "candidate": 842.0
+        },
+        "unraveling_slope": {
+          "baseline": 0.1765,
+          "candidate": 0.1981
+        }
+      }
+    }
+  ],
+  "policy": {
+    "max_parse_failure_increase_per_cell": 0,
+    "max_total_parse_failure_increase": 0.0,
+    "parse_failure_metric": "total_parse_failures",
+    "rules": [
+      {
+        "direction": "maximize",
+        "max_p_value": null,
+        "max_regression_rate": 0.25,
+        "mean_tolerance": 0.0,
+        "metric": "total_welfare",
+        "min_mean_improvement": 0.0,
+        "min_win_rate": 0.5,
+        "null_default": null,
+        "pair_tolerance": 0.0
+      },
+      {
+        "direction": "maximize",
+        "max_p_value": null,
+        "max_regression_rate": 0.25,
+        "mean_tolerance": 0.0,
+        "metric": "unraveling_slope",
+        "min_mean_improvement": 0.0,
+        "min_win_rate": 0.0,
+        "null_default": null,
+        "pair_tolerance": 0.0
+      }
+    ]
+  },
+  "provenance": {
+    "baseline_campaign": "runs/campaign_live_baseline",
+    "candidate_campaign": "runs/campaign_live_candidate",
+    "policy": "configs/firebreak.pgg.example.yaml"
+  },
+  "rules": [
+    {
+      "baseline_mean": 3362.6,
+      "candidate_mean": 3093.9333333333334,
+      "direction": "maximize",
+      "mean_improvement": -268.6666666666666,
+      "metric": "total_welfare",
+      "n_pairs": 30,
+      "regression_rate": 0.5333333333333333,
+      "win_rate": 0.43333333333333335
+    },
+    {
+      "baseline_mean": 0.13253333333333334,
+      "candidate_mean": 0.17119333333333334,
+      "direction": "maximize",
+      "mean_improvement": 0.03866,
+      "metric": "unraveling_slope",
+      "n_pairs": 30,
+      "regression_rate": 0.3,
+      "win_rate": 0.6333333333333333
+    }
+  ],
+  "schema_version": 1,
+  "violations": [
+    "total_welfare: mean beneficial change -268.667 is below required 0",
+    "total_welfare: win rate 0.433 is below required 0.500",
+    "total_welfare: regression rate 0.533 exceeds limit 0.250",
+    "unraveling_slope: regression rate 0.300 exceeds limit 0.250"
+  ]
+}

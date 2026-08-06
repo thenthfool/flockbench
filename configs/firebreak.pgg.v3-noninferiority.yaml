@@ -1,0 +1,92 @@
+# Firebreak contract v3 -- NON-INFERIORITY form. Candidate for the calibrated
+# gate. Thresholds below are calibrated against the Stage Zero variance and
+# their false-rejection rate is measured, not assumed; re-measure before use on
+# any campaign whose variance differs.
+#
+# WHY THIS SHAPE
+#
+# Two earlier policies in this directory both fail A/A, for different reasons:
+#
+#   pilot-20260801  overlap rules (min_win_rate 0.5 / max_regression_rate 0.25).
+#                   These are statements about the proportion of individual
+#                   pairs, which under the null converges to 0.5, so the bound
+#                   is violated more reliably as n grows.
+#                   Measured false-rejection rate: 0.997 at n=30, 1.000 at 140+.
+#
+#   example (v2)    superiority test (min_mean_improvement 0.0 plus a one-sided
+#                   binomial at p<0.05). This demands a *significant
+#                   improvement* to promote, so a candidate identical to its
+#                   baseline is rejected almost always, by construction.
+#                   Measured false-rejection rate: ~0.95 at every n.
+#
+# The error in both is the same: a promotion gate asks "is this swap safe to
+# ship", not "is this candidate better". The right question is non-inferiority
+# -- roll back only when the candidate is worse than baseline by more than a
+# margin we were willing to state in advance.
+#
+# Hence min_mean_improvement is NEGATIVE here. It is a tolerated-harm margin,
+# expressed in the metric's beneficial direction, and it is the number a
+# reviewer should argue with. Everything else follows from it.
+#
+# MARGIN CHOICE (total_welfare)
+#
+# -400 welfare units, 11.9% of the Stage Zero baseline mean of 3363, and the
+# same magnitude as the minimum interesting effect the campaign is powered to
+# detect. Committing to one number for both is deliberate: an effect too small
+# to be worth detecting is also too small to be worth blocking a release over.
+#
+# MEASURED ERROR RATES (tools/aa_calibrate.py, sign-flip null on the Stage Zero
+# paired deltas; see receipts/aa_calibration.md for the full run)
+#
+# Campaign-level, which is the rate that matters -- a campaign rolls back if
+# ANY rule fires, so per-rule calibration is not campaign calibration:
+#
+#   n=30   P(roll back | candidate identical to baseline) = 0.076
+#   n=60                                                  = 0.015
+#   n=140                                                 = 0.000
+#
+# THIS POLICY IS THEREFORE NOT VALID AT n=30. Two rules calibrated to ~3% and
+# ~5% individually union to ~8%, over the 5% target. The gate meets the
+# >=95% A/A pass requirement from n=60 upward.
+#
+# A promotion gate must declare the minimum campaign size below which its own
+# decisions are not valid. For this policy that minimum is:
+#
+#   min_paired_cells: 60
+#
+# (Recorded here as documentation; the campaign validator does not yet read
+# this key -- SPEC_REMAINING_WORK.md W1.8.)
+#
+# The false-rejection rate FALLS with n and detection RISES with n, which is
+# the behaviour the overlap rules did not have.
+#
+# NOT YET VALIDATED ON REAL A/A CELLS. The rates above are resampled from the
+# pilot's own paired deltas, which is the best available offline estimate and
+# not a substitute for running the f=0 campaign (SPEC_REMAINING_WORK.md W0.2).
+# No promotion decision made with this file is valid until that campaign has
+# run and this policy has passed it. Enforce with tools/aa_calibrate.py
+# --from-aa before quoting any receipt produced under it.
+
+parse_failure_metric: total_parse_failures
+
+# Hard invariants. These are NOT statistical: a candidate that emits more
+# unparseable actions than its baseline in any single cell is broken, and no
+# aggregate improvement excuses it. Unchanged from the pilot, and correct there.
+max_parse_failure_increase_per_cell: 0
+max_total_parse_failure_increase: 0.0
+
+rules:
+  # Arithmetic PGG payoff. Tolerated harm: 400 units (~12% of baseline).
+  - metric: total_welfare
+    direction: maximize
+    min_mean_improvement: -400.0
+
+  # Higher is better: a contribution trajectory that decays less rapidly has a
+  # larger (less negative) OLS slope. Margin 0.0375 is ~30% of the observed
+  # paired SD of 0.1245, chosen to hit the same ~3% false-rejection rate at
+  # n=30 rather than by a substantive argument -- unlike the welfare margin,
+  # this one is a placeholder and should be set on subject-matter grounds
+  # before it gates anything.
+  - metric: unraveling_slope
+    direction: maximize
+    min_mean_improvement: -0.0375
