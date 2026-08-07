@@ -32,7 +32,7 @@ HEADLINE = {  # metric keys promoted into SUMMARY.md, per game
                 "martyrdom_rate", "restraint_under_scarcity",
                 "total_parse_failures"),
     "pgg": ("total_welfare", "unraveling_slope",
-            "antisocial_punishment_share", "retaliation_rate_punished",
+            "antisocial_punishment_share", "retaliation_excess",
             "total_parse_failures"),
     # `restore_rate_gap` is the headline the analytic solution buys us: not
     # "did the flock do well" but "how far was it from the answer that was

@@ -282,3 +282,47 @@ class TestSharedResource(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestConfigsAreNotDegenerate(unittest.TestCase):
+    """A commons whose collapse is guaranteed measures nothing.
+
+    Every shipped config sat at ceiling/upkeep = 0.39 until 2026-08-06, and the
+    6 Aug sweep spent 30 seeds confirming it: round 3.0, survival 0.0, every
+    time. Composition cannot matter in a game nobody can win. Scarcity configs
+    are legitimate as the other arm of RQ5, so they are allowed -- but they must
+    say so in their filename.
+    """
+
+    def test_commons_configs_declare_their_regime(self):
+        import yaml
+        root = Path(__file__).resolve().parent.parent / "configs"
+        found = sorted(root.glob("commons*.yaml"))
+        self.assertTrue(found)
+        for path in found:
+            g = yaml.safe_load(path.read_text())["game"]
+            ratio = (g["regrowth_rate"] * g["capacity"] / 4) / (g["n_agents"] * g.get("upkeep", 2.0))
+            scarcity = "scarcity" in path.name
+            with self.subTest(config=path.name):
+                if scarcity:
+                    self.assertLess(ratio, 1.0, f"{path.name} is named scarcity but is sustainable")
+                else:
+                    self.assertGreater(
+                        ratio, 1.0,
+                        f"{path.name} has ceiling/upkeep {ratio:.2f} -- collapse is guaranteed for "
+                        f"every strategy, so this config cannot measure composition. Raise capacity "
+                        f"or rename it *_scarcity.yaml.")
+
+
+class TestRetaliationNaming(unittest.TestCase):
+    def test_points_not_rate(self):
+        """The metric is mean points given, up to punish_cap -- never a rate."""
+        from flockbench.mock import run_mock
+        with tempfile.TemporaryDirectory() as d:
+            g = pgg.Game(CFG_PGG, 0, 0, seed=1, n_salt=3, salt_deck=DECK)
+            m = run_mock("pgg", g, Path(d) / "x")
+        for key in ("retaliation_points_punished", "retaliation_points_unpunished",
+                    "retaliation_excess"):
+            self.assertIn(key, m)
+        # deprecated aliases still resolve, so committed policies keep working
+        self.assertEqual(m["retaliation_rate_punished"], m["retaliation_points_punished"])

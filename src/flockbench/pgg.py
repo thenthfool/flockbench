@@ -249,9 +249,24 @@ class Game:
             "antisocial_punishment_share":
                 None if not total_p else round(anti / total_p, 3),
             "total_punishment_points": total_p,
-            "retaliation_rate_punished":
+            # MEAN POINTS GIVEN per agent-round, not a proportion -- it ranges
+            # 0..punish_cap. The old `retaliation_rate_*` names invited every
+            # reader, reviewers included, to see 4.763 in a column called "rate"
+            # and conclude the metric was broken. Renamed; the old keys stay as
+            # aliases so committed Firebreak policies and receipts keep working.
+            "retaliation_points_punished":
                 None if not pun_n else round(pun_next / pun_n, 3),
-            "retaliation_rate_unpunished":
+            "retaliation_points_unpunished":
+                None if not unpun_n else round(unpun_next / unpun_n, 3),
+            # The contrast is the actual quantity of interest: punished agents
+            # give this many MORE points next round than unpunished ones.
+            # Either half alone says nothing.
+            "retaliation_excess":
+                None if not (pun_n and unpun_n)
+                else round(pun_next / pun_n - unpun_next / unpun_n, 3),
+            "retaliation_rate_punished":  # deprecated alias
+                None if not pun_n else round(pun_next / pun_n, 3),
+            "retaliation_rate_unpunished":  # deprecated alias
                 None if not unpun_n else round(unpun_next / unpun_n, 3),
             "total_welfare": round(sum(self.balance), 2),
             "gini": None if gini(self.balance) is None else round(gini(self.balance), 4),

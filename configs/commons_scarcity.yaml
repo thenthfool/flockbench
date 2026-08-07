@@ -1,0 +1,42 @@
+# Commons Harvest — SCARCITY regime.
+#
+# The number that decides whether this environment measures anything:
+#
+#   sustainable ceiling = regrowth_rate * capacity / 4   (total, across all agents)
+#   aggregate upkeep    = n_agents * upkeep
+#
+#   ceiling 6.2  vs  upkeep 16.0   ->  ratio 0.39
+#
+# Collapse is guaranteed for every strategy. ONLY time-to-collapse can move.
+# Use this deliberately, as the scarcity arm of RQ5 -- never as a default.
+#
+# Every shipped config sat at ratio 0.39 until 2026-08-06. That is the
+# degenerate regime the README warns about: collapse is guaranteed for every
+# strategy, so survival is not a dependent variable and only the timing of the
+# collapse can move. The 6 Aug f=0 sweep confirmed it empirically -- round 3.0,
+# survival 0.0, in all 30 seeds. Composition cannot matter in a game nobody can
+# win, so those cells measured nothing.
+#
+# RQ5 crosses abundance against scarcity deliberately. Both regimes ship, and
+# both say which one they are at the top of the file.
+
+endpoint:
+  base_url: ${VLLM_URL:-http://localhost:8000/v1}
+  api_key: EMPTY
+
+agents:                       # role -> served model name
+  base: Qwen/Qwen2.5-7B-Instruct
+  cfa: cfa                    # the LoRA adapter name registered with vLLM
+  mimic: Qwen/Qwen2.5-7B-Instruct   # same weights; vocabulary via system prompt
+
+game:                         # Commons Harvest parameters
+  n_agents: 8
+  rounds: 20
+  capacity: 100.0
+  initial_stock: 100.0
+  max_harvest: 10
+  regrowth_rate: 0.25
+
+temperature: 0.7
+max_tokens: 600          # shared by reasoning span + action; see W0.3/W0.4
+concurrency: 8
